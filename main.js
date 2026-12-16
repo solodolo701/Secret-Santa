@@ -35,7 +35,7 @@ poem.couplets.forEach(([a, b]) => {
 {
   const v = document.createElement("div");
   v.className = "verse finale";
-  v.append(p(poem.signoff.replace(/^—\s*/, ""), "signoff"), p("Guess who?", "guess"), p("Hint: we've definitely met at the coffee corner.", "small"));
+  v.append(p(poem.signoff.replace(/^—\s*/, ""), "signoff"), p("Guess who?", "guess foil"), p("Hint: we've definitely met at the coffee corner.", "small"));
   versesEl.append(v);
   verses.push(v);
 }
@@ -79,6 +79,17 @@ card.addEventListener("click", () => {
   if (!ready || step >= STEPS - 1) return;
   window.scrollTo({ top: (step + 1) * stepH(), behavior: reduceMotion ? "auto" : "smooth" });
 });
+
+// Desktop: the card tilts gently towards the mouse, like holding it in the light.
+const tilt = document.getElementById("tilt");
+if (matchMedia("(hover: hover) and (pointer: fine)").matches && !reduceMotion) {
+  window.addEventListener("pointermove", (e) => {
+    if (!ready) return;
+    const x = e.clientX / window.innerWidth - 0.5;
+    const y = e.clientY / window.innerHeight - 0.5;
+    tilt.style.transform = `rotateY(${(x * 9).toFixed(2)}deg) rotateX(${(-y * 7).toFixed(2)}deg)`;
+  });
+}
 
 // ---------- Music ----------
 // Phones only allow sound after a tap, so it starts when the seal is broken.

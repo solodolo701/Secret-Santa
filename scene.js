@@ -16,7 +16,7 @@ const POINT_VERT = `
     gl_Position = projectionMatrix * mv;
     vAlpha = 0.55 + 0.45 * sin(uTime * (1.5 + fract(aPhase) * 3.0) + aPhase * 6.28);
     vColor = color;
-    gl_PointSize = aSize * uScale / -mv.z;
+    gl_PointSize = min(aSize * uScale / -mv.z, 40.0);
   }`;
 
 const POINT_FRAG = `
@@ -32,7 +32,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
-  const pr = Math.min(window.devicePixelRatio, 2);
+  let pr = Math.min(window.devicePixelRatio, small ? 1.5 : 1.75);
   renderer.setPixelRatio(pr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setClearColor(0x000000, 0);
@@ -67,7 +67,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   // Needles: a cone of frosty sparkles, denser near the surface.
   {
     const list = [];
-    const N = small ? 5500 : 8000;
+    const N = small ? 4200 : 7000;
     for (let i = 0; i < N; i++) {
       const h = Math.pow(rand(), 0.85);
       const rMax = R * (1 - h) + 0.05;
@@ -95,7 +95,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
 
   // Spiral ribbon of light with a bright pulse travelling up it.
   {
-    const N = small ? 2200 : 3200;
+    const N = small ? 1700 : 2800;
     const turns = 5.2;
     const pos = new Float32Array(N * 3), t = new Float32Array(N), size = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -122,7 +122,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
           gl_Position = projectionMatrix * mv;
           float trail = exp(-abs(aT - fract(uTime * 0.07)) * 18.0);
           vA = 0.35 + trail * 1.4;
-          gl_PointSize = aSize * (1.0 + trail * 1.8) * uScale / -mv.z;
+          gl_PointSize = min(aSize * (1.0 + trail * 1.8) * uScale / -mv.z, 36.0);
         }`,
       fragmentShader: `
         varying float vA;
@@ -174,7 +174,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   // Ground: a slowly turning disc of stardust.
   const dust = (() => {
     const list = [];
-    const N = small ? 3500 : 5500;
+    const N = small ? 2200 : 4500;
     for (let i = 0; i < N; i++) {
       const r = 0.4 + Math.pow(rand(), 0.6) * 11;
       const a = rand() * Math.PI * 2;
@@ -188,13 +188,13 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
 
   // Snow falls in the shader; a few big soft flakes near the camera give depth.
   {
-    const N = small ? 1400 : 2200;
+    const N = small ? 800 : 1600;
     const pos = new Float32Array(N * 3), sp = new Float32Array(N), ph = new Float32Array(N), sz = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       pos.set([(rand() - 0.5) * 30, rand() * 16, (rand() - 0.5) * 26 - 2], i * 3);
       sp[i] = 0.25 + rand() * 0.6;
       ph[i] = rand() * 100;
-      sz[i] = rand() < 0.04 ? 0.5 + rand() * 0.6 : 0.05 + rand() * 0.1;
+      sz[i] = rand() < 0.05 ? 0.18 + rand() * 0.12 : 0.05 + rand() * 0.09;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -214,8 +214,8 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
           p.x += sin(uTime * 0.5 + aPhase) * 0.4;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = aSize * uScale / -mv.z;
-          vA = aSize > 0.4 ? 0.12 : 0.75;
+          gl_PointSize = min(aSize * uScale / -mv.z, 28.0);
+          vA = aSize > 0.17 ? 0.28 : 0.75;
         }`,
       fragmentShader: `
         varying float vA;
@@ -262,9 +262,29 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   }
   resize();
 
+  // Self-tuning: if the first couple of seconds run slowly, drop the resolution.
+  let probeFrames = 0, probeTime = 0, tuned = false;
+  function tune(dt) {
+    if (tuned) return;
+    probeFrames++;
+    if (probeFrames > 20) probeTime += dt;
+    if (probeFrames >= 140) {
+      tuned = true;
+      const avg = probeTime / (probeFrames - 20);
+      if (avg > 0.024 && pr > 1) {
+        pr = 1;
+        renderer.setPixelRatio(pr);
+        resize();
+      }
+    }
+  }
+
   function frame(now) {
+    requestAnimationFrame(frame);
+    if (document.hidden) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    tune(dt);
     time += reduceMotion ? dt * 0.25 : dt;
     uniforms.uTime.value = time;
     progress += (target - progress) * Math.min(1, dt * 2.5);
@@ -292,7 +312,6 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
     }
 
     renderer.render(scene, camera);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 

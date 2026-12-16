@@ -7,7 +7,8 @@
   <meta name="theme-color" content="#04060c" />
   <title>A letter for Danny</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✉️</text></svg>" />
-  <link rel="preload" href="fonts/caveat-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/pinyon-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
@@ -19,12 +20,20 @@
     <div class="env-back"><div class="lining"></div></div>
 
     <div class="card" id="card">
+     <div class="tilt" id="tilt">
+      <div class="edge" aria-hidden="true"></div>
       <div class="page inside">
-        <div class="inner-border"></div>
-        <p class="greeting">Dear Danny,</p>
+        <div class="foil-frame" aria-hidden="true"></div>
+        <p class="greeting foil">Dear Danny,</p>
+        <svg class="flourish" viewBox="0 0 200 16" aria-hidden="true">
+          <defs><linearGradient id="foilLine" x1="0" x2="1"><stop offset="0" stop-color="#b8893a" stop-opacity="0"/><stop offset=".25" stop-color="#d9b36a"/><stop offset=".5" stop-color="#f3dfa6"/><stop offset=".75" stop-color="#d9b36a"/><stop offset="1" stop-color="#b8893a" stop-opacity="0"/></linearGradient></defs>
+          <path d="M6 8 H84 M116 8 H194" stroke="url(#foilLine)" stroke-width="1"/>
+          <path d="M100 2 L104 8 L100 14 L96 8Z" fill="#cfa557"/>
+          <path d="M88 8 q6 -6 8 0 q-2 6 -8 0Z M112 8 q-6 -6 -8 0 q2 6 8 0Z" fill="none" stroke="#cfa557" stroke-width=".9"/>
+        </svg>
         <div class="verses" id="verses" aria-live="polite"></div>
         <div class="dots" id="dots" aria-hidden="true"></div>
-        <p class="date">Christmas 2026</p>
+        <p class="date">Christmas · MMXXVI</p>
       </div>
 
       <div class="cover">
@@ -39,9 +48,9 @@
               <path id="spark" d="M0 -6 L1.2 -1.2 L6 0 L1.2 1.2 L0 6 L-1.2 1.2 L-6 0 L-1.2 -1.2Z"/>
             </defs>
 
-            <rect x="11" y="11" width="278" height="398" rx="3" fill="none" stroke="#b9c4d6" stroke-width="1"/>
-            <rect x="16" y="16" width="268" height="388" rx="2" fill="none" stroke="#b9c4d6" stroke-width=".5"/>
-            <g stroke="#a9b6cc" stroke-width=".9" stroke-linecap="round" fill="none">
+            <rect x="11" y="11" width="278" height="398" rx="2" fill="none" stroke="url(#gold)" stroke-width="1.4"/>
+            <rect x="16" y="16" width="268" height="388" rx="1" fill="none" stroke="url(#gold)" stroke-width=".6"/>
+            <g stroke="url(#gold)" stroke-width="1" stroke-linecap="round" fill="none">
               <path d="M24 24 l10 10 M24 34 l10 -10 M29 21 v16 M21 29 h16"/><path d="M266 24 l10 10 M266 34 l10 -10 M271 21 v16 M263 29 h16"/>
               <path d="M24 386 l10 10 M24 396 l10 -10 M29 383 v16 M21 391 h16"/><path d="M266 386 l10 10 M266 396 l10 -10 M271 383 v16 M263 391 h16"/>
             </g>
@@ -103,27 +112,34 @@
             </g>
 
             <!-- Sparkles and a snowflake -->
-            <g fill="url(#gold)"><use href="#spark" transform="translate(56 196) scale(1.3)"/><use href="#spark" transform="translate(252 112) scale(1.1)"/><use href="#spark" transform="translate(246 210) scale(.8)"/><use href="#spark" transform="translate(116 334) scale(.8)"/><use href="#spark" transform="translate(186 334) scale(.8)"/></g>
-            <g transform="translate(150 334)" stroke="#c9a35a" stroke-width="1" stroke-linecap="round" fill="none">
+            <g fill="url(#gold)"><use href="#spark" transform="translate(56 196) scale(1.3)"/><use href="#spark" transform="translate(252 112) scale(1.1)"/><use href="#spark" transform="translate(246 210) scale(.8)"/><use href="#spark" transform="translate(122 316) scale(.7)"/><use href="#spark" transform="translate(178 316) scale(.7)"/></g>
+            <g transform="translate(150 316) scale(.8)" stroke="#c9a35a" stroke-width="1" stroke-linecap="round" fill="none">
               <path d="M0 -16 V16 M-14 -8 L14 8 M-14 8 L14 -8"/>
               <path d="M-4 -12 L0 -8 L4 -12 M-4 12 L0 8 L4 12 M-13 -3 L-8 -4 L-10 -9 M13 3 L8 4 L10 9 M13 -3 L8 -4 L10 -9 M-13 3 L-8 4 L-10 9"/>
               <circle r="2.5" fill="#d9ac52" stroke="none"/>
             </g>
           </svg>
-          <p class="front-title">Merry Christmas, Danny</p>
+          <div class="front-title">
+            <p class="script foil">Merry Christmas</p>
+            <p class="for">for Danny</p>
+          </div>
         </div>
         <div class="page cover-back"></div>
       </div>
+      <div class="sheen" aria-hidden="true"></div>
+     </div>
     </div>
 
     <div class="env-pocket"></div>
     <div class="env-flap"></div>
     <button class="seal" id="seal" aria-label="Break the wax seal to open the letter">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
+      <svg viewBox="0 0 100 100" overflow="visible" aria-hidden="true">
         <defs>
           <radialGradient id="wax" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#e0473f"/><stop offset=".55" stop-color="#b3221e"/><stop offset="1" stop-color="#7c1010"/></radialGradient>
           <radialGradient id="waxIn" cx="60%" cy="65%" r="70%"><stop offset="0" stop-color="#d23a33"/><stop offset="1" stop-color="#9d1b18"/></radialGradient>
+          <filter id="sealShadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter>
         </defs>
+        <ellipse cx="51" cy="55" rx="43" ry="41" fill="#2a0303" opacity=".5" filter="url(#sealShadow)"/>
         <path d="M50 4 C58 6 62 2 69 7 C76 11 83 10 87 17 C92 24 97 28 96 37 C95 45 99 50 96 58 C93 66 95 72 89 79 C83 86 80 91 71 93 C63 95 58 99 49 97 C40 95 35 98 27 93 C19 88 13 87 9 79 C5 71 2 66 3 57 C4 49 0 43 4 35 C8 27 8 21 15 15 C22 9 28 9 35 6 C41 3 44 3 50 4Z" fill="url(#wax)"/>
         <circle cx="50" cy="50" r="31" fill="url(#waxIn)" stroke="#8e1613" stroke-width="2"/>
         <circle cx="50" cy="50" r="26" fill="none" stroke="#e0544c" stroke-width="1" opacity=".55"/>
