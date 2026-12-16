@@ -35,7 +35,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
     const x = (rand() * 2 - 1) * half;
     const z = -4 - rand() * 4;
     const c = rand() < 0.22 ? accent[Math.floor(rand() * accent.length)] : warm[Math.floor(rand() * warm.length)];
-    lights.push({ pos: [x, y, z], color: c, size: 0.45 + rand() * 0.85, phase: rand() * 10, bright: 0.55 + rand() * 0.5 });
+    lights.push({ pos: [x, y, z], color: c, size: 0.45 + rand() * 0.85, phase: rand() * 10, bright: 0.55 + rand() * 0.5, glint: rand() < 0.4 ? 0.12 + rand() * 0.2 : 0 });
   }
   const ROOM = small ? 40 : 70;
   for (let i = 0; i < ROOM; i++) {
@@ -46,17 +46,19 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
       size: 0.8 + rand() * 1.4,
       phase: rand() * 10,
       bright: 0.25 + rand() * 0.35,
+      glint: rand() < 0.25 ? 0.1 + rand() * 0.15 : 0,
     });
   }
 
   const n = lights.length;
-  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), phase = new Float32Array(n), bright = new Float32Array(n);
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), phase = new Float32Array(n), bright = new Float32Array(n), glint = new Float32Array(n);
   lights.forEach((l, i) => {
     pos.set(l.pos, i * 3);
     col.set(l.color, i * 3);
     size[i] = l.size;
     phase[i] = l.phase;
     bright[i] = l.bright;
+    glint[i] = l.glint;
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -64,6 +66,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   geo.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
   geo.setAttribute("aPhase", new THREE.BufferAttribute(phase, 1));
   geo.setAttribute("aBright", new THREE.BufferAttribute(bright, 1));
+  geo.setAttribute("aGlint", new THREE.BufferAttribute(glint, 1));
 
   const bokeh = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms,
@@ -72,27 +75,32 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
     blending: THREE.AdditiveBlending,
     vertexShader: `
       uniform float uTime; uniform float uScale; uniform float uPulse; uniform float uMax;
-      attribute vec3 color; attribute float aSize; attribute float aPhase; attribute float aBright;
-      varying vec3 vColor; varying float vA;
+      attribute vec3 color; attribute float aSize; attribute float aPhase; attribute float aBright; attribute float aGlint;
+      varying vec3 vColor; varying float vA; varying float vG;
       void main(){
         vec3 p = position;
-        p.x += sin(uTime * 0.15 + aPhase) * 0.12;
-        p.y += cos(uTime * 0.12 + aPhase * 1.3) * 0.1;
+        // a slow, continuous drift of every light
+        p.x += sin(uTime * 0.11 + aPhase) * 0.22 + sin(uTime * 0.037 + aPhase * 2.1) * 0.18;
+        p.y += cos(uTime * 0.09 + aPhase * 1.3) * 0.18;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = min(aSize * uScale / -mv.z, uMax);
-        float tw = 0.75 + 0.25 * sin(uTime * (0.6 + fract(aPhase) * 1.2) + aPhase * 6.28);
-        vA = aBright * tw * (1.0 + uPulse * 0.6);
+        // some lights now and then shine up brighter, then fade back down
+        float g = aGlint > 0.0 ? pow(max(0.0, sin(uTime * aGlint + aPhase * 7.0)), 10.0) : 0.0;
+        vG = g;
+        gl_PointSize = min(aSize * uScale / -mv.z * (1.0 + g * 0.22), uMax);
+        float tw = 0.78 + 0.22 * sin(uTime * (0.6 + fract(aPhase) * 1.2) + aPhase * 6.28);
+        vA = aBright * tw * (1.0 + g * 1.5) * (1.0 + uPulse * 0.6);
         vColor = color;
       }`,
     fragmentShader: `
-      varying vec3 vColor; varying float vA;
+      varying vec3 vColor; varying float vA; varying float vG;
       void main(){
         float d = length(gl_PointCoord - 0.5) * 2.0;
-        // A lens bokeh disc: flat body, slightly brighter rim, soft edge.
+        // A lens bokeh disc: flat body, slightly brighter rim, soft edge; a hot core while it glints.
         float body = smoothstep(1.0, 0.82, d);
         float rim = smoothstep(0.62, 0.9, d) * body * 0.35;
-        gl_FragColor = vec4(vColor, (body * 0.32 + rim) * vA);
+        float core = smoothstep(0.55, 0.0, d) * vG * 0.5;
+        gl_FragColor = vec4(mix(vColor, vec3(1.0, 0.95, 0.85), vG * 0.35), (body * 0.32 + rim + core) * vA);
       }`,
   }));
   bokeh.frustumCulled = false;
@@ -133,7 +141,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   scene.add(dust);
 
   // ---------- Sizing, tuning, loop ----------
-  let target = 0, progress = 0, time = 0, last = performance.now(), pulse = 0;
+  let time = 0, last = performance.now(), pulse = 0;
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -169,13 +177,13 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
     tune(dt);
     time += reduceMotion ? dt * 0.25 : dt;
     uniforms.uTime.value = time;
-    progress += (target - progress) * Math.min(1, dt * 2);
     pulse = Math.max(0, pulse - dt * 0.8);
     uniforms.uPulse.value = pulse;
 
-    // Slow drift, as if the camera breathes; scrolling pans a little.
-    camera.position.x = Math.sin(time * 0.07) * 0.25 + (progress - 0.5) * 0.8;
-    camera.position.y = Math.cos(time * 0.05) * 0.15 + 0.5;
+    // A slow, continuous sway, as if the camera breathes. It runs on its own clock,
+    // independent of anything the reader does.
+    camera.position.x = Math.sin(time * 0.07) * 0.45 + Math.sin(time * 0.023) * 0.3;
+    camera.position.y = Math.cos(time * 0.05) * 0.2 + 0.5;
     camera.lookAt(camera.position.x * 0.5, 1.2, -6);
 
     renderer.render(scene, camera);
@@ -183,7 +191,6 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   requestAnimationFrame(frame);
 
   return {
-    setProgress: (p) => { target = p; },
     burst: () => { if (!reduceMotion) pulse = 1; },
     resize,
   };

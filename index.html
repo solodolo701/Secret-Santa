@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" class="locked">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex" />
-  <meta name="theme-color" content="#04060c" />
+  <meta name="theme-color" content="#120b06" />
   <title>A letter for Danny</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✉️</text></svg>" />
-  <link rel="preload" href="fonts/gloock-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="fonts/fraunces-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/playball-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="img/card/paper.webp" as="image" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
@@ -18,36 +19,29 @@
   <div id="table" aria-hidden="true"></div>
 
   <div id="stage">
-    <!-- Envelope: back with red lining, the card, the front pocket, and the flap with its wax seal -->
+    <!-- Envelope: back with lining, the card, the front pocket, and the flap with its wax seal -->
     <div class="env-back"><div class="lining"></div></div>
 
     <div class="card" id="card">
-     <div class="ground" aria-hidden="true"></div>
-     <div class="tilt" id="tilt">
-      <div class="edge" aria-hidden="true"></div>
-      <div class="page inside">
-        <img class="art" src="img/inside.svg" alt="" />
-        <p class="greeting" id="greeting">Dear Danny,</p>
-        <div class="verses" id="verses" aria-live="polite"></div>
-        <div class="dots" id="dots" aria-hidden="true"></div>
-        <p class="date">Christmas 2026</p>
-      </div>
+      <div class="ground" id="ground" aria-hidden="true"></div>
+      <div class="float">
+        <div class="flipper" id="flipper">
+          <section class="face front" id="front" aria-label="Card front">
+            <img class="paper" src="img/card/paper.webp" alt="" draggable="false" />
+            <div class="layers" id="layers" aria-hidden="true"></div>
+            <h1 class="sr-only">Merry Christmas</h1>
+            <p class="wish">Wishing you<br />a beautiful<br />holiday</p>
+            <div class="sheen" aria-hidden="true"></div>
+          </section>
 
-      <div class="cover">
-        <div class="page front">
-          <img class="art" src="img/cover.svg" alt="" />
-          <div class="front-title">
-            <h1 class="xmas"><span class="cap">M</span>erry<br /><span class="cap">C</span>hristmas</h1>
-            <p class="for">for Danny</p>
-          </div>
-        </div>
-        <div class="page cover-back">
-          <img class="art" src="img/cover-inner.svg" alt="" />
-          <p class="cover-note">From the North Pole,<br />with love</p>
+          <section class="face back off" id="back" aria-label="Card back: the poem">
+            <img class="paper" src="img/card/paper.webp" alt="" draggable="false" />
+            <div class="layers" id="backLayers" aria-hidden="true"></div>
+            <div class="poem" id="poem" tabindex="-1"><div class="poem-in" id="poemIn"></div></div>
+            <div class="cue" id="cue" aria-hidden="true"><span></span></div>
+          </section>
         </div>
       </div>
-      <div class="sheen" aria-hidden="true"></div>
-     </div>
     </div>
 
     <div class="env-pocket"></div>
@@ -73,6 +67,13 @@
         <ellipse cx="34" cy="24" rx="12" ry="5" fill="#fff" opacity=".18" transform="rotate(-30 34 24)"/>
       </svg>
     </button>
+
+    <button class="turn prev" id="prev" aria-label="Turn the card over" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="turn next" id="next" aria-label="Turn the card over" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 
   <button class="sound" id="sound" aria-label="Mute music" hidden>
@@ -81,7 +82,6 @@
   <audio id="music" src="audio/christmas.mp3" preload="auto" loop></audio>
 
   <p class="hint" id="hint">Tap the wax seal to open this letter</p>
-  <div id="scroller"></div>
 
   <script type="module" src="main.js"></script>
 </body>
