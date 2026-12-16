@@ -1,21 +1,21 @@
-@font-face { font-family: "Playball"; src: url(fonts/playball-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond-latin-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Cormorant SC"; src: url(fonts/cormorant-sc-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Gloock"; src: url(fonts/gloock-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(fonts/fraunces-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(fonts/fraunces-latin-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(fonts/fraunces-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 
 :root {
   /* card width; the stage (envelope) is a little larger than the card */
-  --cw: min(88vw, 440px, calc(72vh / 1.35));
+  --cw: min(86vw, 420px, calc(72vh / 1.4));
   --w: calc(var(--cw) / .92);
-  --h: calc(var(--w) * 1.3213);
-  --green: #24573a;
-  --ink: #2a2924;
-  --red: #b2262c;
+  --h: calc(var(--w) * 1.3702);
+  --coral: #d45d4c;
+  --green: #3f7d5a;
+  --ink: #2c3a32;
+  --paper: #f6efdf url(img/paper.jpg) 0 0 / 256px 256px;
   --mid: 46vh;
 }
 @supports (height: 1svh) {
-  :root { --cw: min(88vw, 440px, calc(72svh / 1.35)); --mid: 46svh; }
+  :root { --cw: min(86vw, 420px, calc(72svh / 1.4)); --mid: 46svh; }
 }
 
 * { box-sizing: border-box; }
@@ -27,7 +27,7 @@ html, body {
   background:
     radial-gradient(ellipse 55% 60% at 50% 38%, #24351f 0%, rgba(36, 53, 31, 0) 70%),
     radial-gradient(ellipse at 50% 30%, #3a2716 0%, #1b120b 55%, #0b0705 100%);
-  font-family: "EB Garamond", Georgia, serif;
+  font-family: "Fraunces", Georgia, serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -175,10 +175,23 @@ html, body {
 .face.off { visibility: hidden; }
 .flipper.mirror .face { transform: scaleX(-1); }
 
-/* The deckle-edged paper image has a 40-unit margin for its torn edge and shadow */
-.paper { position: absolute; left: -4%; top: -2.963%; width: 108%; height: 105.926%; display: block; pointer-events: none; }
-.layers { position: absolute; inset: 0; pointer-events: none; }
-.layers img { position: absolute; display: block; }
+/* Cream card stock with a little thickness and a shadow */
+.page {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 40px rgba(140, 110, 60, .08),
+    0 1px 0 #ddd1b8,
+    0 2px 0 #d3c5a9,
+    0 3px 0 #c8b99b,
+    0 26px 44px -14px rgba(0, 0, 0, .7),
+    0 10px 20px rgba(0, 0, 0, .35);
+}
+.art, .layers { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.front .layers { overflow: hidden; border-radius: 3px; }
+.layers img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* ---------- Front: the illustration builds itself, one element after another ---------- */
 .front .layers img { opacity: 0; }
@@ -194,20 +207,24 @@ html, body {
   to { opacity: 1; -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
 @keyframes drop {
-  from { opacity: 0; transform: translateY(-22%) rotate(8deg); }
+  from { opacity: 0; transform: translateY(-9%) rotate(2deg); }
   50% { opacity: 1; }
-  70% { transform: rotate(-4deg); }
+  70% { transform: rotate(-1deg); }
   to { opacity: 1; transform: none; }
 }
-@keyframes hop {
-  from { opacity: 0; transform: translateY(24%) scale(.9); }
-  55% { opacity: 1; transform: translateY(-10%); }
-  80% { transform: translateY(2%); }
+@keyframes frameIn {
+  from { opacity: 0; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8%) scaleY(.6); }
   to { opacity: 1; transform: none; }
 }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 
-.front .layers .wipe {
+/* The title is written left to right, like ink from a pen */
+.xmas .ln {
+  display: block;
   -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
   mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
   -webkit-mask-size: 250% 100%;
@@ -216,43 +233,54 @@ html, body {
   mask-repeat: no-repeat;
   -webkit-mask-position: 100% 0;
   mask-position: 100% 0;
+  opacity: 0;
 }
-.front .layers .bell { transform-origin: 50% 0; }
+.front.reveal .xmas .ln { animation: wipe 1.3s cubic-bezier(.4, 0, .3, 1) var(--d) both; }
+.front.settled .xmas .ln { animation: none; opacity: 1; -webkit-mask-image: none; mask-image: none; }
 
 /* Once everything is in, drop the build-up animations and keep only the gentle loops */
-.front.settled .layers img { animation: none; opacity: 1; transform: none; -webkit-mask-image: none; mask-image: none; }
-.front.settled .layers .bell { animation: swing 5s ease-in-out infinite; }
-.front.settled .layers .l-bell2 { animation-duration: 6.2s; animation-delay: -2s; }
-.front.settled .layers .bird { transform-origin: 50% 100%; animation: bob 7s ease-in-out infinite; }
-.front.settled .layers .l-robin2 { animation-duration: 9s; animation-delay: -4s; }
-.front.settled .layers .twinkle { animation: twinkle 4s ease-in-out infinite alternate; }
-@keyframes swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(2.6deg); } 75% { transform: rotate(-2.6deg); } }
-@keyframes bob { 0%, 78%, 100% { transform: none; } 83% { transform: translateY(-9%) rotate(-3deg); } 88% { transform: none; } 92% { transform: translateY(-4%); } 96% { transform: none; } }
+.front.settled .layers img { animation: none; opacity: 1; transform: none; }
+.front.settled .layers .l-hang-left { animation: swing 6s ease-in-out infinite; }
+.front.settled .layers .l-hang-right { animation: swing 5.2s ease-in-out -2s infinite; }
+.front.settled .layers .l-lantern { animation: swing 7s ease-in-out -1s infinite; }
+.front.settled .layers .l-stars { animation: twinkle 3.5s ease-in-out infinite alternate; }
+@keyframes swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(.9deg); } 75% { transform: rotate(-.9deg); } }
 @keyframes twinkle { from { opacity: 1; } to { opacity: .55; } }
 
-.wish {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 56.5%;
+/* Cover lettering */
+.front-title { position: absolute; left: 0; right: 0; top: 33%; text-align: center; }
+.xmas {
   margin: 0;
-  text-align: center;
-  font-family: "Cormorant SC", "EB Garamond", Georgia, serif;
-  font-weight: 500;
-  font-size: calc(var(--cw) * .068);
-  line-height: 1.16;
-  letter-spacing: .03em;
-  color: var(--ink);
+  font-family: "Gloock", Georgia, serif;
+  font-weight: 400;
+  font-size: calc(var(--cw) * .128);
+  line-height: .98;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  color: var(--coral);
+  transform: scaleX(.86);
+  text-shadow: 1.5px 1.5px 0 #fffaf0, 2.5px 3px 0 rgba(120, 70, 40, .14);
+}
+.xmas .cap { font-size: 1.24em; line-height: 0; }
+.for {
+  margin: .9em 0 0;
+  font-weight: 600;
+  font-size: calc(var(--cw) * .035);
+  letter-spacing: .34em;
+  padding-left: .34em;
+  text-transform: uppercase;
+  color: var(--green);
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(8px);
   transition: opacity 1.2s ease, transform 1.4s cubic-bezier(.2, .8, .2, 1);
 }
-.front.text-in .wish { opacity: 1; transform: none; }
+.front.text-in .for { opacity: 1; transform: none; }
 
 /* A slow glint of light across the paper */
 .sheen {
   position: absolute;
-  inset: 1.5%;
+  inset: 0;
+  border-radius: 3px;
   overflow: hidden;
   pointer-events: none;
 }
@@ -272,10 +300,10 @@ html, body {
 /* ---------- Back: the poem scrolls; lines fade in at the bottom and out at the top ---------- */
 .poem {
   position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 13.5%;
-  bottom: 11%;
+  left: 11%;
+  right: 11%;
+  top: 12%;
+  bottom: 12%;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -287,37 +315,36 @@ html, body {
   -webkit-user-select: text;
 }
 .poem::-webkit-scrollbar { display: none; }
-.poem-in { padding: calc(var(--cw) * .13) 2% calc(var(--cw) * .5); text-align: center; }
+.poem-in { padding: calc(var(--cw) * .13) 2% calc(var(--cw) * .32); text-align: center; }
 
 .dear {
-  margin: 0 0 .35em;
-  font-family: "Playball", cursive;
-  font-size: calc(var(--cw) * .1);
+  margin: 0 0 .5em;
+  font-family: "Gloock", Georgia, serif;
+  font-size: calc(var(--cw) * .085);
   line-height: 1.1;
-  color: var(--green);
+  color: var(--coral);
 }
-.dear .comma { margin-left: -.22em; }
 .stanza { margin: 0 0 1.05em; }
 .stanza p {
   margin: 0;
-  font-size: calc(var(--cw) * .058);
+  font-size: calc(var(--cw) * .06);
   line-height: 1.42;
   color: var(--ink);
   text-wrap: balance;
 }
-.stanza p + p { font-style: italic; color: #46403a; }
-.stanza .signoff { font-style: italic; color: #5b5249; }
-.stanza .guess { font-family: "Playball", cursive; font-style: normal; font-size: calc(var(--cw) * .12); line-height: 1.15; margin: .25em 0 .2em; color: var(--red); }
-.stanza .small { font-style: italic; font-size: calc(var(--cw) * .05); color: #5b5249; }
-.stanza .date { margin-top: 1.6em; font-family: "Cormorant SC", Georgia, serif; font-weight: 500; font-style: normal; font-size: calc(var(--cw) * .045); letter-spacing: .2em; color: var(--green); }
+.stanza p + p { font-style: italic; color: #4a3b30; }
+.stanza .signoff { font-style: italic; color: #5d5045; }
+.stanza .guess { font-family: "Gloock", Georgia, serif; font-style: normal; font-size: calc(var(--cw) * .13); line-height: 1.05; margin: .15em 0 .25em; color: var(--coral); }
+.stanza .small { font-style: italic; font-size: calc(var(--cw) * .05); color: #5d5045; }
+.stanza .date { margin-top: 1.6em; font-weight: 600; font-style: normal; font-size: calc(var(--cw) * .032); letter-spacing: .3em; text-transform: uppercase; color: var(--green); }
 
-/* Each verse rises in the first time it scrolls into view */
 /* Each line is written word by word: a word rises in as glowing gold and settles into ink */
 .poem p { position: relative; --c: var(--ink); }
-.stanza p + p { --c: #46403a; }
-.stanza .signoff, .stanza .small { --c: #5b5249; }
-.stanza .guess { --c: var(--red); }
-.stanza .date, .poem .dear { --c: var(--green); }
+.stanza p + p { --c: #4a3b30; }
+.stanza .signoff, .stanza .small { --c: #5d5045; }
+.stanza .guess { --c: var(--coral); }
+.stanza .date { --c: var(--green); }
+.poem .dear { --c: var(--coral); }
 .poem .w { display: inline-block; opacity: 0; }
 .poem .in .w { animation: ink 1.6s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes ink {
@@ -354,8 +381,8 @@ html, body {
 .cue span {
   position: absolute;
   inset: 0;
-  border-right: 1.6px solid rgba(36, 87, 58, .6);
-  border-bottom: 1.6px solid rgba(36, 87, 58, .6);
+  border-right: 1.6px solid rgba(63, 125, 90, .6);
+  border-bottom: 1.6px solid rgba(63, 125, 90, .6);
   transform: rotate(45deg);
   animation: nudge 1.8s ease-in-out infinite;
 }
@@ -449,6 +476,6 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   #stage, .seal::after, .sheen::before, #stage.ready .float, .cue span { animation: none !important; }
-  .front.reveal .layers img { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .front.reveal .layers img, .front.reveal .xmas .ln { animation-duration: .01s !important; animation-delay: 0s !important; }
   .poem .in .w { animation: none; opacity: 1; color: var(--c); }
 }

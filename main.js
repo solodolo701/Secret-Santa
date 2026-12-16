@@ -1,6 +1,5 @@
 import { POEMS, DEFAULT_VERSION } from "./poems.js";
 import { createScene } from "./scene.js";
-import { LAYERS } from "./card-layers.js";
 
 const params = new URLSearchParams(location.search);
 const poem = POEMS[params.get("v")] ?? POEMS[DEFAULT_VERSION];
@@ -12,50 +11,33 @@ const front = $("front"), back = $("back"), seal = $("seal"), hint = $("hint");
 const poemEl = $("poem"), poemIn = $("poemIn"), cue = $("cue");
 
 // ---------- Illustration layers ----------
-// Order and style of the build-up after the card leaves the envelope: [delay s, animation, origin, extra].
-const BUILD = {
-  tr:        [0.0, "grow", "100% 0", { "--r": "6deg" }],
-  left:      [0.35, "grow", "0 100%"],
-  bottom:    [0.7, "grow", "50% 100%", { "--r": "0deg" }],
-  right:     [1.0, "grow", "100% 100%", { "--r": "5deg" }],
-  wreath:    [1.35, "grow", "50% 50%", { "--r": "0deg" }],
-  merry:     [1.85, "wipe", "", { "--dur": "1.3s" }],
-  christmas: [2.7, "wipe", "", { "--dur": "1.6s" }],
-  swirls:    [3.4, "wipe", "", { "--dur": "1.6s" }],
-  bell1:     [3.3, "drop", "50% 0", { "--dur": "1.3s" }],
-  bell2:     [3.6, "drop", "50% 0", { "--dur": "1.3s" }],
-  robin1:    [4.0, "hop", "50% 100%", { "--dur": ".9s" }],
-  robin2:    [4.3, "hop", "50% 100%", { "--dur": ".9s" }],
-  dust:      [4.5, "appear", "", { "--dur": "1.6s" }],
-};
-const TEXT_AT = 4.8, SETTLED_AT = 6.6;
+// The cover builds itself after the card leaves the envelope: [layer, delay s, animation, origin, duration].
+const BUILD = [
+  ["frame", 0.0, "frameIn", "50% 50%", "1s"],
+  ["tl", 0.35, "grow", "0 0", "1.2s"],
+  ["br", 0.7, "grow", "100% 100%", "1.2s"],
+  ["trees", 1.05, "rise", "50% 100%", "1.1s"],
+  ["hang-left", 1.35, "drop", "50% 0", "1.3s"],
+  ["hang-right", 1.6, "drop", "50% 0", "1.3s"],
+  ["lantern", 1.85, "drop", "71% 0", "1.3s"],
+  ["stars", 3.3, "appear", "50% 50%", "1.4s"],
+];
+const TITLE_AT = 2.2, TEXT_AT = 3.6, SETTLED_AT = 5.2;
 
-function place(img, l) {
-  img.style.left = `${l.x}%`;
-  img.style.top = `${l.y}%`;
-  img.style.width = `${l.w}%`;
-  img.style.height = `${l.h}%`;
-}
-for (const l of LAYERS) {
+for (const [id, d, anim, origin, dur] of BUILD) {
   const img = new Image();
-  img.src = `img/card/${l.id}.webp`;
+  img.src = `img/green/${id}.svg`;
   img.alt = "";
   img.draggable = false;
-  img.decoding = "async";
-  place(img, l);
-  img.className = `l-${l.id}`;
-  if (l.id.startsWith("back")) { $("backLayers").append(img); continue; }
-  const [d, anim, origin, extra = {}] = BUILD[l.id];
+  img.className = `l-${id}`;
   img.style.setProperty("--d", `${d}s`);
   img.style.setProperty("--anim", anim);
-  if (origin) img.style.transformOrigin = origin;
-  for (const [k, v] of Object.entries(extra)) img.style.setProperty(k, v);
-  if (anim === "wipe") img.classList.add("wipe");
-  if (l.id.startsWith("bell")) img.classList.add("bell");
-  if (l.id.startsWith("robin")) img.classList.add("bird");
-  if (l.id === "dust") img.classList.add("twinkle");
+  img.style.setProperty("--dur", dur);
+  img.style.transformOrigin = origin;
   $("layers").append(img);
 }
+document.querySelector(".ln1").style.setProperty("--d", `${TITLE_AT}s`);
+document.querySelector(".ln2").style.setProperty("--d", `${TITLE_AT + 0.6}s`);
 
 // ---------- The poem on the back ----------
 // Every word is its own span, so each line can be "written" word by word in glowing gold
@@ -72,13 +54,7 @@ const para = (text, cls) => {
   });
   return e;
 };
-const dear = para("Dear Danny", "dear reveal-me");
-{
-  const comma = document.createElement("span");
-  comma.className = "comma";
-  comma.textContent = ",";
-  dear.lastChild.append(comma); // Playball sets its comma too far from the "y"
-}
+const dear = para("Dear Danny,", "dear reveal-me");
 poemIn.append(dear);
 for (const [a, b] of poem.couplets) {
   const s = document.createElement("div");
@@ -99,7 +75,7 @@ let nextFree = 0;       // blocks that arrive together are written one after ano
 function write(block) {
   const words = [...block.querySelectorAll(".w")];
   const now = performance.now() / 1000;
-  const base = Math.max(0.15, nextFree - now);
+  const base = Math.min(0.6, Math.max(0.15, nextFree - now));
   nextFree = now + base + words.length * WORD_GAP + 0.25;
   words.forEach((w, i) => {
     const d = base + i * WORD_GAP;
