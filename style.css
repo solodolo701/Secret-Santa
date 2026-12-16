@@ -1,0 +1,129 @@
+:root {
+  --gold: #ffd77a;
+  --snow: #f4f7ff;
+  --red: #e0414b;
+  --night: #071226;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--night);
+  color: var(--snow);
+  font-family: Georgia, "Times New Roman", serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+#scroller { width: 1px; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  padding: 0 6vw;
+}
+
+.card {
+  grid-area: 1 / 1;
+  max-width: 44rem;
+  width: 100%;
+  text-align: center;
+  padding: 2rem 1.75rem;
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at center, rgba(7, 18, 38, .72) 0%, rgba(7, 18, 38, .35) 70%, transparent 100%);
+  opacity: 0;
+  transform: translateY(2rem) scale(.97);
+  filter: blur(6px);
+  transition: opacity .7s ease, transform .9s cubic-bezier(.2, .8, .2, 1), filter .7s ease;
+}
+
+.card.is-active { opacity: 1; transform: none; filter: none; }
+.card.is-past { opacity: 0; transform: translateY(-3rem) scale(.96); filter: blur(8px); }
+
+.eyebrow {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .8rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin: 0 0 1rem;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.6rem);
+  line-height: 1.1;
+  margin: 0 0 1.5rem;
+  font-weight: normal;
+  text-shadow: 0 0 24px rgba(255, 215, 122, .35);
+}
+
+.hint { opacity: .8; font-style: italic; }
+.arrow { display: inline-block; animation: bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(.4rem); } }
+
+.line {
+  font-size: clamp(1.25rem, 3.6vw, 2.1rem);
+  line-height: 1.45;
+  margin: .35em 0;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .6);
+}
+
+.line + .line { color: #ffe9b8; }
+
+/* Word-by-word entrance: each word falls in like a snowflake. */
+.word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(-.9em) rotate(-6deg);
+  filter: blur(4px);
+}
+
+.card.is-active .word {
+  animation: snowIn .75s cubic-bezier(.2, .9, .3, 1.2) forwards;
+  animation-delay: calc(var(--i) * 55ms + 150ms);
+}
+
+@keyframes snowIn {
+  60% { opacity: 1; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.counter {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .75rem;
+  letter-spacing: .2em;
+  color: var(--gold);
+  opacity: .7;
+  margin-top: 1.25rem;
+}
+
+.finale .signoff { font-style: italic; color: var(--gold); font-size: clamp(1rem, 2.6vw, 1.35rem); }
+.finale .guess { font-size: clamp(1.6rem, 5vw, 2.8rem); margin: 1rem 0 .5rem; }
+.finale .small { opacity: .75; font-size: .95rem; }
+
+#progress {
+  position: fixed;
+  left: 0; bottom: 0;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--red), var(--gold), #5fd38d);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .card.is-active .word { transition: opacity .3s; animation: none; }
+  .word { opacity: 1; transform: none; filter: none; }
+  .arrow { animation: none; }
+}
