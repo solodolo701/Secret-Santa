@@ -3,134 +3,146 @@ import { createScene } from "./scene.js";
 
 const params = new URLSearchParams(location.search);
 const poem = POEMS[params.get("v")] ?? POEMS[DEFAULT_VERSION];
-const slidesEl = document.getElementById("slides");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---------- Build slides ----------
-function el(tag, className, text) {
-  const e = document.createElement(tag);
-  if (className) e.className = className;
-  if (text != null) e.textContent = text;
-  return e;
-}
-
-const slides = [];
-function addSlide(children) {
-  const s = el("section", "slide");
-  children.forEach((c) => s.append(c));
-  slidesEl.append(s);
-  // Parts animate with a small stagger: later children lag slightly behind.
-  slides.push({ el: s, parts: children.filter((c) => !c.classList.contains("counter")), counter: s.querySelector(".counter") });
-}
-
-{
-  const title = el("h1", "title", "Danny,");
-  title.append(el("small", null, "a parcel from the North Pole"));
-  const hint = el("p", "hint", "Scroll to unwrap ");
-  hint.append(el("span", "arrow", "↓"));
-  addSlide([el("p", "eyebrow", "Special delivery · ETA: now"), title, hint]);
-}
-
-poem.couplets.forEach(([a, b], i) => {
-  addSlide([
-    el("p", "line first", a),
-    el("p", "line second", b),
-    el("p", "counter", `${i + 1} / ${poem.couplets.length}`),
-  ]);
-});
-
-addSlide([
-  el("p", "signoff", poem.signoff),
-  el("p", "guess", "Guess who?"),
-  el("p", "small", "Hint: we've definitely met at the coffee corner. ☕"),
-]);
-
-// ---------- Scroll layout ----------
-const N = slides.length;
+const root = document.documentElement;
+const stage = document.getElementById("stage");
+const card = document.getElementById("card");
+const seal = document.getElementById("seal");
+const hint = document.getElementById("hint");
+const versesEl = document.getElementById("verses");
+const dotsEl = document.getElementById("dots");
 const scroller = document.getElementById("scroller");
-const stepH = () => window.innerHeight * 1.1;
 
-function layout() {
-  scroller.style.height = `${stepH() * (N - 1) + window.innerHeight}px`;
-  scroller.querySelectorAll(".snap").forEach((s) => s.remove());
-  for (let i = 0; i < N; i++) {
-    const s = el("div", "snap");
-    s.style.top = `${i * stepH()}px`;
-    scroller.append(s);
-  }
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+window.scrollTo(0, 0);
+
+// ---------- Verses on the inside page ----------
+const p = (text, cls) => {
+  const e = document.createElement("p");
+  if (cls) e.className = cls;
+  e.textContent = text;
+  return e;
+};
+const verses = [];
+poem.couplets.forEach(([a, b]) => {
+  const v = document.createElement("div");
+  v.className = "verse";
+  v.append(p(a), p(b));
+  versesEl.append(v);
+  verses.push(v);
+});
+{
+  const v = document.createElement("div");
+  v.className = "verse finale";
+  v.append(p(poem.signoff.replace(/^—\s*/, ""), "signoff"), p("Guess who?", "guess"), p("Hint: we've definitely met at the coffee corner.", "small"));
+  versesEl.append(v);
+  verses.push(v);
 }
+verses.forEach(() => dotsEl.append(document.createElement("i")));
+const dots = [...dotsEl.children];
+
+// Steps: 0 = front of the card, 1..n = couplets, last = finale.
+const STEPS = verses.length + 1;
+const stepH = () => Math.max(260, window.innerHeight * 0.6);
+const layout = () => { scroller.style.height = `${stepH() * (STEPS - 1) + window.innerHeight}px`; };
 layout();
 
-// ---------- Animation ----------
-const smooth = (a, b, x) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-// d = how far this part is from its "resting" scroll position, in steps.
-// -0.5 … -0.12: zoom + fade in, -0.12 … 0.12: hold, 0.12 … 0.5: zoom past + fade out.
-function styleFor(d) {
-  const enter = smooth(-0.5, -0.12, d);
-  const exit = smooth(0.12, 0.48, d);
-  const opacity = enter * (1 - exit);
-  if (reduceMotion) return { opacity, transform: "none", filter: "none" };
-  const scale = 0.55 + 0.45 * enter + 0.35 * exit;
-  const blur = (1 - enter) * 10 + exit * 8;
-  const y = (1 - enter) * 18 - exit * 10;
-  return {
-    opacity,
-    transform: `translateY(${y.toFixed(1)}px) scale(${scale.toFixed(3)})`,
-    filter: blur > 0.05 ? `blur(${blur.toFixed(1)}px)` : "none",
-  };
-}
-
 const scene = createScene(document.getElementById("scene"), { reduceMotion });
-const progressBar = document.getElementById("progress");
 
-let smoothPos = window.scrollY / stepH();
-let lastStep = Math.round(smoothPos);
+let ready = false;
+let step = -1;
 
-function update(dt) {
-  const target = window.scrollY / stepH();
-  smoothPos += (target - smoothPos) * Math.min(1, dt * 9);
-  if (Math.abs(target - smoothPos) < 0.0005) smoothPos = target;
-
-  slides.forEach((s, i) => {
-    let base = smoothPos - i;
-    if (i === 0) base = Math.max(base, 0);         // intro is shown on load
-    if (i === N - 1) base = Math.min(base, 0);     // finale never fades out
-    const visible = base > -0.55 && base < 0.55;
-    s.el.style.visibility = visible ? "visible" : "hidden";
-    if (!visible) return;
-    s.parts.forEach((p, k) => {
-      const st = styleFor(base - k * 0.06 + (s.parts.length - 1) * 0.03);
-      p.style.opacity = st.opacity;
-      p.style.transform = st.transform;
-      p.style.filter = st.filter;
-    });
-    if (s.counter) s.counter.style.opacity = styleFor(base).opacity * 0.75;
+function setStep(n) {
+  if (n === step) return;
+  card.classList.toggle("opened", n >= 1);
+  verses.forEach((v, i) => {
+    v.classList.toggle("in", i === n - 1);
+    v.classList.toggle("past", i < n - 1);
   });
-
-  const step = Math.round(target);
-  if (step > lastStep) scene.burst();
-  lastStep = step;
-
-  const p = Math.min(1, smoothPos / (N - 1));
-  progressBar.style.transform = `scaleX(${p})`;
-  scene.setProgress(p);
+  dots.forEach((d, i) => d.classList.toggle("on", i === n - 1));
+  if (n > step && n >= 1) scene.burst();
+  step = n;
+  scene.setProgress(n / (STEPS - 1));
+  hint.textContent = n === 0 ? "Scroll or tap the card to open it" : n < STEPS - 1 ? "Keep scrolling" : "Merry Christmas! 🎄";
 }
 
-let prev = performance.now();
-function frame(now) {
-  const dt = Math.min(0.05, (now - prev) / 1000);
-  prev = now;
-  update(dt);
-  scene.render(dt);
-  requestAnimationFrame(frame);
+function onScroll() {
+  if (!ready) return;
+  setStep(Math.max(0, Math.min(STEPS - 1, Math.round(window.scrollY / stepH()))));
 }
-requestAnimationFrame(frame);
+window.addEventListener("scroll", onScroll, { passive: true });
+window.addEventListener("resize", () => { layout(); scene.resize(); onScroll(); });
 
-window.addEventListener("resize", () => {
-  layout();
-  scene.resize();
+// Tapping the card moves one step forward, for anyone who doesn't think to scroll.
+card.addEventListener("click", () => {
+  if (!ready || step >= STEPS - 1) return;
+  window.scrollTo({ top: (step + 1) * stepH(), behavior: reduceMotion ? "auto" : "smooth" });
+});
+
+// ---------- Music ----------
+// Phones only allow sound after a tap, so it starts when the seal is broken.
+// Web Audio is used for the fade because iOS ignores <audio>.volume.
+const music = document.getElementById("music");
+const soundBtn = document.getElementById("sound");
+let gain = null;
+
+function startMusic() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx && !gain) {
+      const ctx = new Ctx();
+      gain = ctx.createGain();
+      ctx.createMediaElementSource(music).connect(gain).connect(ctx.destination);
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.7, ctx.currentTime + 3);
+      ctx.resume();
+    }
+  } catch { /* fall back to plain playback */ }
+  music.play().then(() => { soundBtn.hidden = false; }).catch(() => { soundBtn.hidden = false; soundBtn.classList.add("muted"); });
+}
+
+soundBtn.addEventListener("click", () => {
+  if (music.paused) {
+    music.play();
+    soundBtn.classList.remove("muted");
+    soundBtn.setAttribute("aria-label", "Mute music");
+  } else {
+    music.pause();
+    soundBtn.classList.add("muted");
+    soundBtn.setAttribute("aria-label", "Play music");
+  }
+});
+
+// Pause when the tab is hidden (phone locked, app switched), resume on return.
+document.addEventListener("visibilitychange", () => {
+  if (soundBtn.hidden || soundBtn.classList.contains("muted")) return;
+  document.hidden ? music.pause() : music.play().catch(() => {});
+});
+
+// ---------- Opening the envelope ----------
+const wait = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 50) : ms));
+
+let opening = false;
+seal.addEventListener("click", async () => {
+  if (opening) return;
+  opening = true;
+  hint.classList.add("hide");
+  startMusic();
+  scene.burst();
+  stage.classList.add("s-seal");
+  await wait(250);
+  stage.classList.add("s-flap");
+  await wait(450);
+  stage.classList.add("s-behind");
+  await wait(350);
+  stage.classList.add("s-rise");
+  await wait(1050);
+  stage.classList.add("s-out");
+  await wait(1100);
+  stage.classList.add("ready");
+  root.classList.remove("locked");
+  ready = true;
+  setStep(0);
+  hint.classList.remove("hide");
 });
