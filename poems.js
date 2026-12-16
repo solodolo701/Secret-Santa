@@ -1,6 +1,6 @@
 // Each poem is a list of couplets: one couplet is revealed per scroll step.
 // Pick the version Danny sees with DEFAULT_VERSION; preview the others with ?v=1 … ?v=4.
-export const DEFAULT_VERSION = 1;
+export const DEFAULT_VERSION = 2;
 
 export const POEMS = {
   1: {
@@ -27,7 +27,7 @@ export const POEMS = {
       ["We call it \"Copilot\" — go on, say it with me —", "while we all know exactly who it's meant to be."],
       ["Your Santa hangs out with a certain AI crowd,", "who talk about agents a little too loud."],
       ["We've met by the coffee more times than I'd say,", "solving supply chains with prompts, cup by cup, day by day."],
-      ["So, junior analyst, here is your task:", "one Santa, one Danny — just guess. Or just ask."],
+      ["So, supply chain analyst, here's one last task:", "one Santa, one Danny — just guess. Or just ask."],
       ["Merry Christmas! Delivered on time and in full —", "a perfect order for once. Ho ho ho is the rule."],
     ],
     signoff: "— shipped with care by your Secret Santa",
@@ -52,7 +52,7 @@ export const POEMS = {
     title: "Prompt: Write Danny a Poem",
     couplets: [
       ["> Prompt: \"Write a Christmas poem for Danny. Make it merry.\"", "> Copilot: \"I'm sorry, I can't help with that. It sounds scary.\""],
-      ["Fine. Let's add some context, the way experts do:", "he's a junior logistics analyst. Smart. Funny too."],
+      ["Fine. Let's add some context, the way experts do:", "he's a junior supply chain analyst. Smart. Funny too."],
       ["He forecasts the freight and reconciles stock,", "he knows where each pallet is, around the clock."],
       ["He laughs by the coffee machine every day", "at the name of a model that we cannot say."],
       ["> \"Who's sending this?\" — Sorry, that's out of my scope.", "My guardrails say: \"Give him some clues and some hope.\""],
