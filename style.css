@@ -300,8 +300,8 @@ html, body {
 /* ---------- Back: the poem scrolls; lines fade in at the bottom and out at the top ---------- */
 .poem {
   position: absolute;
-  left: 11%;
-  right: 11%;
+  left: 8%;
+  right: 8%;
   top: 12%;
   bottom: 12%;
   overflow-y: auto;
@@ -324,48 +324,68 @@ html, body {
   line-height: 1.1;
   color: var(--coral);
 }
-.stanza { margin: 0 0 1.05em; }
+.stanza { margin: 0 0 1.15em; }
+/* The whole poem is set in one voice: Fraunces italic in warm brown ink */
 .stanza p {
   margin: 0;
-  font-size: calc(var(--cw) * .06);
-  line-height: 1.42;
-  color: var(--ink);
-  text-wrap: balance;
+  font-style: italic;
+  font-size: calc(var(--cw) * .055);
+  line-height: 1.4;
+  color: #4a3b30;
 }
-.stanza p + p { font-style: italic; color: #4a3b30; }
-.stanza .signoff { font-style: italic; color: #5d5045; }
+.stanza p + p { margin-top: .1em; }
+.stanza .signoff { color: #5d5045; }
 .stanza .guess { font-family: "Gloock", Georgia, serif; font-style: normal; font-size: calc(var(--cw) * .13); line-height: 1.05; margin: .15em 0 .25em; color: var(--coral); }
-.stanza .small { font-style: italic; font-size: calc(var(--cw) * .05); color: #5d5045; }
+.stanza .small { font-size: calc(var(--cw) * .05); color: #5d5045; }
 .stanza .date { margin-top: 1.6em; font-weight: 600; font-style: normal; font-size: calc(var(--cw) * .032); letter-spacing: .3em; text-transform: uppercase; color: var(--green); }
 
-/* Each line is written word by word: a word rises in as glowing gold and settles into ink */
-.poem p { position: relative; --c: var(--ink); }
-.stanza p + p { --c: #4a3b30; }
+/* Each line is written word by word: a word appears in warm gold, catches the light, and settles into ink */
+.poem p { position: relative; --c: #4a3b30; }
 .stanza .signoff, .stanza .small { --c: #5d5045; }
 .stanza .guess { --c: var(--coral); }
 .stanza .date { --c: var(--green); }
 .poem .dear { --c: var(--coral); }
 .poem .w { display: inline-block; opacity: 0; }
-.poem .in .w { animation: ink 1.6s cubic-bezier(.2, .7, .2, 1) both; }
+.poem .in .w { animation: ink 1.5s cubic-bezier(.2, .7, .2, 1) both; }
 @keyframes ink {
-  0% { opacity: 0; transform: translateY(.38em) scale(.96); color: #d8ae55; text-shadow: 0 0 .6em rgba(255, 214, 140, 1), 0 0 .2em rgba(255, 236, 190, 1); }
-  35% { opacity: 1; transform: none; color: #c99a3f; text-shadow: 0 0 .45em rgba(255, 210, 130, .9), 0 0 .12em rgba(255, 236, 190, .9); }
-  100% { opacity: 1; transform: none; color: var(--c); text-shadow: 0 0 .45em rgba(255, 210, 130, 0), 0 0 .12em rgba(255, 236, 190, 0); }
+  0% { opacity: 0; transform: translateY(.25em); color: #c8973a; }
+  30% { opacity: 1; transform: none; color: #d4a443; }
+  100% { opacity: 1; transform: none; color: var(--c); }
 }
-.spark {
+
+/* A sharp four-point star with long thin rays, like light catching tinsel */
+.twinkle-star {
   position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z' fill='%23e9c26a'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23fff6dc'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 0L21.2 18.8L40 20L21.2 21.2L20 40L18.8 21.2L0 20L18.8 18.8Z' fill='%23e8b84f'/%3E%3Cpath d='M20 9L20.7 19.3L31 20L20.7 20.7L20 31L19.3 20.7L9 20L19.3 19.3Z' fill='%23fff4d2' transform='rotate(45 20 20)'/%3E%3C/svg%3E") center / contain no-repeat;
   opacity: 0;
-  animation: spark 1.3s ease-out both;
+  animation: twinkleStar .9s cubic-bezier(.3, 0, .3, 1) both;
 }
-@keyframes spark {
-  0% { opacity: 0; transform: translate(0, 0) scale(0) rotate(0); }
-  25% { opacity: 1; transform: translate(calc(var(--rx) * .3), -4px) scale(var(--s)) rotate(45deg); }
-  100% { opacity: 0; transform: translate(var(--rx), -22px) scale(.2) rotate(140deg); }
+@keyframes twinkleStar {
+  0% { opacity: 0; transform: scale(0) rotate(var(--rot)); }
+  35% { opacity: 1; transform: scale(var(--s)) rotate(calc(var(--rot) + 20deg)); }
+  100% { opacity: 0; transform: scale(0) rotate(calc(var(--rot) + 60deg)); }
+}
+/* Tiny flecks of gold glitter drifting down */
+.glitter {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 -1.5px;
+  pointer-events: none;
+  background: #e2b24e;
+  transform: rotate(45deg);
+  opacity: 0;
+  animation: glitter 1.3s ease-in both;
+}
+@keyframes glitter {
+  0% { opacity: 0; transform: translate(0, 0) rotate(45deg) scale(.6); }
+  15% { opacity: 1; transform: translate(0, 2px) rotate(90deg) scale(1); }
+  60% { opacity: .9; }
+  100% { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(260deg) scale(.5); }
 }
 
 .cue {

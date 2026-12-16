@@ -42,15 +42,33 @@ document.querySelector(".ln2").style.setProperty("--d", `${TITLE_AT + 0.6}s`);
 // ---------- The poem on the back ----------
 // Every word is its own span, so each line can be "written" word by word in glowing gold
 // that settles into ink, with a few sparkles thrown off as it goes.
-const para = (text, cls) => {
+// A poem line breaks at its natural middle (a comma or dash if one is near), so every line
+// of the poem wraps the same way on every screen.
+function midBreak(words) {
+  const text = words.join(" ");
+  if (text.length < 30) return -1;
+  let best = -1, bestScore = Infinity, pos = 0;
+  for (let i = 0; i < words.length - 1; i++) {
+    pos += words[i].length + 1;
+    const pause = /[,—:;.?!]$/.test(words[i]) || words[i + 1] === "—";
+    const score = Math.abs(pos - text.length / 2) - (pause ? 7 : 0);
+    if (score < bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+
+const para = (text, cls, split = false) => {
   const e = document.createElement("p");
   if (cls) e.className = cls;
-  text.split(" ").forEach((word, i, all) => {
+  const words = text.split(" ");
+  const brk = split ? midBreak(words) : -1;
+  words.forEach((word, i) => {
     const w = document.createElement("span");
     w.className = "w";
     w.textContent = word;
     e.append(w);
-    if (i < all.length - 1) e.append(" ");
+    if (i === brk) e.append(document.createElement("br"));
+    else if (i < words.length - 1) e.append(" ");
   });
   return e;
 };
@@ -59,13 +77,13 @@ poemIn.append(dear);
 for (const [a, b] of poem.couplets) {
   const s = document.createElement("div");
   s.className = "stanza reveal-me";
-  s.append(para(a), para(b));
+  s.append(para(a, "", true), para(b, "", true));
   poemIn.append(s);
 }
 {
   const s = document.createElement("div");
   s.className = "stanza reveal-me";
-  s.append(para(poem.signoff.replace(/^—\s*/, ""), "signoff"), para("Guess who?", "guess"), para("Hint: we've definitely met at the coffee corner.", "small"), para("Christmas 2026", "date"));
+  s.append(para(poem.signoff.replace(/^—\s*/, ""), "signoff", true), para("Guess who?", "guess"), para("Hint: we've definitely met at the coffee corner.", "small", true), para("Christmas 2026", "date"));
   poemIn.append(s);
 }
 
@@ -80,23 +98,31 @@ function write(block) {
   words.forEach((w, i) => {
     const d = base + i * WORD_GAP;
     w.style.animationDelay = `${d.toFixed(2)}s`;
-    if (!reduceMotion && (i === 0 || Math.random() < 0.3)) sparkle(w, d);
+    if (!reduceMotion && (i % 2 === 0 || i === words.length - 1)) sparkle(w, d);
   });
   block.classList.add("in");
 }
 
+// A crisp star twinkles where each word is written, and a few flecks of gold glitter fall from it.
 function sparkle(w, delay) {
   const p = w.parentElement;
-  for (let k = 0; k < 2; k++) {
+  const x = w.offsetLeft, y = w.offsetTop, ww = w.offsetWidth, wh = w.offsetHeight;
+  const add = (cls, left, top, d, vars) => {
     const s = document.createElement("i");
-    s.className = "spark";
-    s.style.left = `${w.offsetLeft + Math.random() * w.offsetWidth}px`;
-    s.style.top = `${w.offsetTop + (0.1 + Math.random() * 0.7) * w.offsetHeight}px`;
-    s.style.animationDelay = `${(delay + k * 0.18 + Math.random() * 0.15).toFixed(2)}s`;
-    s.style.setProperty("--s", (0.6 + Math.random() * 0.7).toFixed(2));
-    s.style.setProperty("--rx", `${Math.round((Math.random() - 0.5) * 24)}px`);
+    s.className = cls;
+    s.style.left = `${left.toFixed(1)}px`;
+    s.style.top = `${top.toFixed(1)}px`;
+    s.style.animationDelay = `${d.toFixed(2)}s`;
+    for (const [k, v] of Object.entries(vars)) s.style.setProperty(k, v);
     p.append(s);
-    setTimeout(() => s.remove(), (delay + 2.2) * 1000);
+    setTimeout(() => s.remove(), (d + 2) * 1000);
+  };
+  add("twinkle-star", x + ww * (0.55 + Math.random() * 0.45), y + wh * (0.05 + Math.random() * 0.3), delay + 0.12,
+      { "--s": (0.7 + Math.random() * 0.5).toFixed(2), "--rot": `${Math.round(Math.random() * 30 - 15)}deg` });
+  const n = 1 + Math.floor(Math.random() * 3);
+  for (let k = 0; k < n; k++) {
+    add("glitter", x + Math.random() * ww, y + wh * (0.3 + Math.random() * 0.5), delay + 0.15 + Math.random() * 0.35,
+        { "--fx": `${Math.round((Math.random() - 0.5) * 14)}px`, "--fy": `${Math.round(14 + Math.random() * 18)}px` });
   }
 }
 
