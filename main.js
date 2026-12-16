@@ -58,10 +58,18 @@ for (const l of LAYERS) {
 }
 
 // ---------- The poem on the back ----------
+// Every word is its own span, so each line can be "written" word by word in glowing gold
+// that settles into ink, with a few sparkles thrown off as it goes.
 const para = (text, cls) => {
   const e = document.createElement("p");
   if (cls) e.className = cls;
-  e.textContent = text;
+  text.split(" ").forEach((word, i, all) => {
+    const w = document.createElement("span");
+    w.className = "w";
+    w.textContent = word;
+    e.append(w);
+    if (i < all.length - 1) e.append(" ");
+  });
   return e;
 };
 const dear = para("Dear Danny", "dear reveal-me");
@@ -69,7 +77,7 @@ const dear = para("Dear Danny", "dear reveal-me");
   const comma = document.createElement("span");
   comma.className = "comma";
   comma.textContent = ",";
-  dear.append(comma); // Playball sets its comma too far from the "y"
+  dear.lastChild.append(comma); // Playball sets its comma too far from the "y"
 }
 poemIn.append(dear);
 for (const [a, b] of poem.couplets) {
@@ -85,27 +93,51 @@ for (const [a, b] of poem.couplets) {
   poemIn.append(s);
 }
 
+const WORD_GAP = 0.085; // seconds between words
+let nextFree = 0;       // blocks that arrive together are written one after another
+
+function write(block) {
+  const words = [...block.querySelectorAll(".w")];
+  const now = performance.now() / 1000;
+  const base = Math.max(0.15, nextFree - now);
+  nextFree = now + base + words.length * WORD_GAP + 0.25;
+  words.forEach((w, i) => {
+    const d = base + i * WORD_GAP;
+    w.style.animationDelay = `${d.toFixed(2)}s`;
+    if (!reduceMotion && (i === 0 || Math.random() < 0.3)) sparkle(w, d);
+  });
+  block.classList.add("in");
+}
+
+function sparkle(w, delay) {
+  const p = w.parentElement;
+  for (let k = 0; k < 2; k++) {
+    const s = document.createElement("i");
+    s.className = "spark";
+    s.style.left = `${w.offsetLeft + Math.random() * w.offsetWidth}px`;
+    s.style.top = `${w.offsetTop + (0.1 + Math.random() * 0.7) * w.offsetHeight}px`;
+    s.style.animationDelay = `${(delay + k * 0.18 + Math.random() * 0.15).toFixed(2)}s`;
+    s.style.setProperty("--s", (0.6 + Math.random() * 0.7).toFixed(2));
+    s.style.setProperty("--rx", `${Math.round((Math.random() - 0.5) * 24)}px`);
+    p.append(s);
+    setTimeout(() => s.remove(), (delay + 2.2) * 1000);
+  }
+}
+
 let poemObserver = null;
 function watchPoem() {
-  if (poemObserver || !("IntersectionObserver" in window)) {
-    if (!poemObserver) poemIn.querySelectorAll(".reveal-me").forEach((e) => e.classList.add("in"));
-    return;
-  }
+  const blocks = poemIn.querySelectorAll(".reveal-me");
+  if (!("IntersectionObserver" in window)) { blocks.forEach(write); return; }
   poemObserver = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (e.isIntersecting) {
-        e.target.classList.add("in");
+        write(e.target);
         poemObserver.unobserve(e.target);
       }
     }
-  }, { root: poemEl, rootMargin: "0px 0px -12% 0px", threshold: 0.2 });
-  let i = 0;
-  poemIn.querySelectorAll(".reveal-me").forEach((e) => {
-    e.style.transitionDelay = `${Math.min(i++, 2) * 0.25 + 0.35}s`;
-    poemObserver.observe(e);
-  });
-  // only the first few get the staggered entrance; later ones appear as they scroll in
-  setTimeout(() => poemIn.querySelectorAll(".reveal-me").forEach((e) => { e.style.transitionDelay = ""; }), 1800);
+  }, { root: poemEl, rootMargin: "0px 0px -10% 0px", threshold: 0.15 });
+  nextFree = performance.now() / 1000 + 0.35;
+  blocks.forEach((e) => poemObserver.observe(e));
 }
 poemEl.addEventListener("scroll", () => cue.classList.toggle("gone", poemEl.scrollTop > 24), { passive: true });
 
