@@ -12,6 +12,7 @@ const seal = document.getElementById("seal");
 const hint = document.getElementById("hint");
 const versesEl = document.getElementById("verses");
 const dotsEl = document.getElementById("dots");
+const greeting = document.getElementById("greeting");
 const scroller = document.getElementById("scroller");
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -53,9 +54,25 @@ const scene = createScene(document.getElementById("scene"), { reduceMotion });
 let ready = false;
 let step = -1;
 
+// When the card opens it becomes a two-page spread. If both pages fit, centre the spread;
+// on a narrow phone, keep the poem page fully on screen and let the open cover show at the left.
+function placeSpread() {
+  const cw = card.offsetWidth;
+  const vw = window.innerWidth;
+  const fits = 2 * cw <= vw * 0.94;
+  const s = fits ? 1 : 0.84;
+  const x = fits ? (cw * s) / 2 : Math.min((cw * s) / 2, vw / 2 - 10 - (cw * s) / 2);
+  stage.style.setProperty("--open-x", `${x.toFixed(1)}px`);
+  stage.style.setProperty("--open-s", s);
+}
+
 function setStep(n) {
   if (n === step) return;
   card.classList.toggle("opened", n >= 1);
+  stage.classList.toggle("spread", n >= 1);
+  // "Dear Danny," only belongs to the first page of the poem.
+  greeting.classList.toggle("show", n === 1);
+  greeting.classList.toggle("gone", n > 1);
   verses.forEach((v, i) => {
     v.classList.toggle("in", i === n - 1);
     v.classList.toggle("past", i < n - 1);
@@ -72,7 +89,7 @@ function onScroll() {
   setStep(Math.max(0, Math.min(STEPS - 1, Math.round(window.scrollY / stepH()))));
 }
 window.addEventListener("scroll", onScroll, { passive: true });
-window.addEventListener("resize", () => { layout(); scene.resize(); onScroll(); });
+window.addEventListener("resize", () => { layout(); placeSpread(); scene.resize(); onScroll(); });
 
 // Tapping the card moves one step forward, for anyone who doesn't think to scroll.
 card.addEventListener("click", () => {
@@ -154,6 +171,7 @@ seal.addEventListener("click", async () => {
   stage.classList.add("ready");
   root.classList.remove("locked");
   ready = true;
+  placeSpread();
   setStep(0);
   hint.classList.remove("hide");
 });
