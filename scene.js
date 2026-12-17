@@ -12,7 +12,10 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
+  // Decide the resolution once, up front, so there is never a visible change of sharpness later.
+  const cores = navigator.hardwareConcurrency || 4;
   let pr = Math.min(window.devicePixelRatio, small ? 1.5 : 1.75);
+  if (cores <= 4 && pr > 1.25) pr = 1.25;
   renderer.setPixelRatio(pr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setClearColor(0x000000, 0);
@@ -80,12 +83,15 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
       void main(){
         vec3 p = position;
         // a slow, continuous drift of every light
-        p.x += sin(uTime * 0.11 + aPhase) * 0.22 + sin(uTime * 0.037 + aPhase * 2.1) * 0.18;
-        p.y += cos(uTime * 0.09 + aPhase * 1.3) * 0.18;
+        p.x += sin(uTime * 0.11 + aPhase) * 0.44 + sin(uTime * 0.037 + aPhase * 2.1) * 0.36;
+        p.y += cos(uTime * 0.09 + aPhase * 1.3) * 0.36 + sin(uTime * 0.051 + aPhase * 3.7) * 0.12;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        // some lights now and then shine up brighter, then fade back down
-        float g = aGlint > 0.0 ? pow(max(0.0, sin(uTime * aGlint + aPhase * 7.0)), 10.0) : 0.0;
+        // Some lights now and then shine up brighter, then fade back down. Two incommensurate
+        // waves must peak together, so the glints come at irregular, unpredictable moments.
+        float g = aGlint > 0.0
+          ? pow(max(0.0, sin(uTime * aGlint + aPhase * 7.0) * sin(uTime * aGlint * 0.618 + aPhase * 3.1)), 6.0)
+          : 0.0;
         vG = g;
         gl_PointSize = min(aSize * uScale / -mv.z * (1.0 + g * 0.22), uMax);
         float tw = 0.78 + 0.22 * sin(uTime * (0.6 + fract(aPhase) * 1.2) + aPhase * 6.28);
@@ -153,31 +159,43 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   }
   resize();
 
-  // If the first couple of seconds run slowly, drop the resolution.
+  // A short probe while the canvas is still invisible: if the first frames are slow, drop the
+  // resolution before the lights fade in. After that the resolution never changes.
   let probeFrames = 0, probeTime = 0, tuned = false;
+  canvas.style.opacity = "0";
   function tune(dt) {
-    if (tuned) return;
     probeFrames++;
-    if (probeFrames > 20) probeTime += dt;
-    if (probeFrames >= 140) {
+    if (probeFrames > 6) probeTime += dt;
+    if (probeFrames >= 30) {
       tuned = true;
-      if (probeTime / (probeFrames - 20) > 0.024 && pr > 1) {
+      if (probeTime / (probeFrames - 6) > 0.022 && pr > 1) {
         pr = 1;
         renderer.setPixelRatio(pr);
         resize();
       }
+      canvas.style.transition = "opacity 1.6s ease";
+      canvas.style.opacity = "1";
     }
   }
 
+  // The lights drift slowly, so outside the opening (and while nothing is pulsing) 30 frames a
+  // second look identical and leave the phone's GPU free for the card. Reduced motion: a still
+  // picture, redrawn at most once a second.
+  let fast = 0, lastDraw = -1;
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) { last = now; return; }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    tune(dt);
-    time += reduceMotion ? dt * 0.25 : dt;
+    if (!tuned) tune(dt);
+    if (!reduceMotion) time += dt;
+    pulse *= Math.exp(-dt * 1.6);
+    if (pulse < 0.002) pulse = 0;
+    fast = Math.max(0, fast - dt);
+    const minGap = reduceMotion ? 1000 : fast > 0 || pulse > 0 || !tuned ? 0 : 30;
+    if (lastDraw >= 0 && now - lastDraw < minGap) return;
+    lastDraw = now;
     uniforms.uTime.value = time;
-    pulse = Math.max(0, pulse - dt * 0.8);
     uniforms.uPulse.value = pulse;
 
     // A slow, continuous sway, as if the camera breathes. It runs on its own clock,
@@ -191,7 +209,7 @@ export function createScene(canvas, { reduceMotion = false } = {}) {
   requestAnimationFrame(frame);
 
   return {
-    burst: () => { if (!reduceMotion) pulse = 1; },
-    resize,
+    burst: () => { if (!reduceMotion) { pulse = 1; fast = 4; } },
+    resize: () => { resize(); lastDraw = -1; },
   };
 }

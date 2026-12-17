@@ -62,13 +62,16 @@ html, body {
   top: var(--mid);
   width: var(--w);
   height: var(--h);
-  transform: translate(-50%, -50%);
-  animation: arrive 1.4s cubic-bezier(.2, .8, .2, 1) both;
+  transform: translate(-50%, -50%) scale(.8);
+  transform-origin: 50% 100%;
+  animation: arrive 1.4s cubic-bezier(.2, .8, .2, 1) backwards;
 }
-@keyframes arrive { from { opacity: 0; transform: translate(-50%, -44%); } }
+@keyframes arrive { from { opacity: 0; transform: translate(-50%, -44%) scale(.8); } }
+/* The card comes towards the viewer as it lands, so the envelope can sit small and the card never leaves the screen */
+#stage.s-front { transform: translate(-50%, -50%) scale(1); transition: transform 1.15s cubic-bezier(.45, 0, .2, 1); }
 
 /* ---------- Envelope ---------- */
-.env-back, .env-pocket, .env-flap { position: absolute; inset: 0; transition: transform 1s cubic-bezier(.5, 0, .75, 0), opacity 1s ease-in; }
+.env-back, .env-pocket, .env-flap { position: absolute; inset: 0; transform: translateY(0) rotate(0); }
 .env-back {
   z-index: 0;
   border-radius: 3px;
@@ -97,8 +100,21 @@ html, body {
   z-index: 4;
   height: 58%;
   transform-origin: 50% 0;
-  transition: transform .85s cubic-bezier(.4, 0, .2, 1), opacity 1s ease-in;
+  transform: translateY(0) perspective(1100px) rotateX(0);
+  transform-style: preserve-3d;
   pointer-events: none;
+}
+.env-flap::before, .env-flap::after, .flap-in { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* The inside of the flap: the green star lining, seen once the flap has swung open */
+.flap-in {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(180deg);
+  background:
+    linear-gradient(0deg, rgba(0, 0, 0, .28), rgba(0, 0, 0, 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg stroke='%23f3d9a4' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M7 4v6M4.4 5.5l5.2 3M4.4 8.5l5.2-3M21 18v6M18.4 19.5l5.2 3M18.4 22.5l5.2-3'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(#2f6247, #24503a);
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
 }
 .env-flap::after {
   content: "";
@@ -129,9 +145,11 @@ html, body {
   background: none;
   cursor: pointer;
   transform: translate(-50%, -50%);
-  transition: transform .5s cubic-bezier(.3, 1.4, .5, 1), opacity .4s ease;
+  touch-action: manipulation;
 }
-.seal svg { position: relative; width: 100%; height: 100%; display: block; }
+.seal svg { position: relative; width: 100%; height: 100%; display: block; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.seal:hover svg { transform: scale(1.03); }
+.seal:active svg { transform: scale(.92); transition-duration: .1s; transition-timing-function: ease-out; }
 .seal::after {
   content: "";
   position: absolute;
@@ -139,9 +157,15 @@ html, body {
   border-radius: 50%;
   border: 1px solid rgba(255, 214, 150, .75);
   opacity: 0;
-  animation: ring 2.6s ease-out 1.6s infinite;
+  animation: ring 2.8s cubic-bezier(.2, .6, .35, 1) 1.6s infinite;
 }
-@keyframes ring { 0% { opacity: .8; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes ring { 0% { opacity: 0; transform: scale(.85); } 12% { opacity: .8; } 70%, 100% { opacity: 0; transform: scale(1.28); } }
+
+/* Pieces of the broken seal (made in main.js) */
+.shards { position: absolute; z-index: 5; left: 50%; top: 58%; width: 25%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.shard { position: absolute; inset: 0; }
+.shard svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.crumb { position: absolute; width: 5%; height: 5%; margin: -2.5% 0 0 -2.5%; border-radius: 40%; background: #a71e1b; }
 .seal:focus-visible { outline: 2px dashed #f2cf7e; outline-offset: 8px; border-radius: 50%; }
 
 /* ---------- Card ---------- */
@@ -153,7 +177,6 @@ html, body {
   width: 92%;
   height: 94%;
   transform: translateY(2%) scale(.97);
-  transition: transform 1.2s cubic-bezier(.3, .9, .3, 1);
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -168,12 +191,38 @@ html, body {
   height: 9%;
   background: radial-gradient(ellipse at 50% 40%, rgba(15, 8, 3, .62), rgba(15, 8, 3, 0) 70%);
   opacity: 0;
-  transition: opacity .8s ease;
+  transform-origin: 50% 40%;
 }
 .float, .flipper, .face { position: absolute; inset: 0; }
 .face { -webkit-touch-callout: none; }
 .face.off { visibility: hidden; }
-.flipper.mirror .face { transform: scaleX(-1); }
+
+/* While the card turns (and only then) both faces and the shadow get their own GPU layers,
+   so the face swap at 90° and the whole turn are pure compositing, with no repaints. */
+.card.turning .flipper, .card.turning .ground { will-change: transform; }
+.card.turning .face { will-change: opacity; }
+.card.turning .face.off { visibility: visible; opacity: 0; pointer-events: none; }
+.edge {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #cbbd9f, #efe5cf 50%, #bfb193);
+  box-shadow: 0 0 6px rgba(0, 0, 0, .35);
+  opacity: 0;
+  display: none;
+  pointer-events: none;
+}
+.card.turning .edge { display: block; will-change: opacity, transform; }
+/* a plain rectangular clip (no rounded corners) so it needs no extra render surface */
+.flip-light { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: none; }
+.card.turning .flip-light { display: block; }
+.fl-shade, .fl-glare { position: absolute; top: 0; bottom: 0; opacity: 0; will-change: opacity, transform; }
+.fl-shade { left: 0; right: 0; border-radius: 3px; background: linear-gradient(90deg, rgba(40, 24, 10, .55), rgba(40, 24, 10, .3)); }
+.fl-glare { left: 0; width: 55%; background: linear-gradient(90deg, rgba(255, 248, 230, 0), rgba(255, 248, 230, .28) 45%, rgba(255, 248, 230, .34) 50%, rgba(255, 248, 230, .28) 55%, rgba(255, 248, 230, 0)); }
 
 /* Cream card stock with a little thickness and a shadow */
 .page {
@@ -195,57 +244,108 @@ html, body {
 
 /* ---------- Front: the illustration builds itself, one element after another ---------- */
 .front .layers img { opacity: 0; }
-.front.reveal .layers img { animation: var(--anim) var(--dur, 1.2s) cubic-bezier(.2, .8, .2, 1) var(--d) both; }
+.front.reveal .layers img { animation: var(--anim) var(--dur, 1.2s) linear var(--d) both; }
+.front .layers .l-br { --r: 6deg; }
 
+/* Garlands unfurl from their corners and settle with a soft overshoot */
 @keyframes grow {
-  from { opacity: 0; transform: scale(.78) rotate(var(--r, -5deg)); }
-  40% { opacity: 1; }
-  to { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: scale(.72) rotate(var(--r, -6deg)); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  30% { opacity: 1; }
+  62% { transform: scale(1.025) rotate(calc(var(--r, -6deg) * -.12)); animation-timing-function: cubic-bezier(.4, 0, .3, 1); }
+  100% { opacity: 1; transform: none; }
 }
-@keyframes wipe {
-  from { opacity: 1; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
-  to { opacity: 1; -webkit-mask-position: 0 0; mask-position: 0 0; }
-}
+/* Ornaments drop on their strings, bounce once, and swing to rest (a damped pendulum) */
 @keyframes drop {
-  from { opacity: 0; transform: translateY(-9%) rotate(2deg); }
-  50% { opacity: 1; }
-  70% { transform: rotate(-1deg); }
-  to { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translateY(-14%) rotate(0); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  10% { opacity: 1; }
+  24% { transform: translateY(1.2%) rotate(2.6deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  38% { transform: translateY(-.4%) rotate(-2deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  53% { transform: translateY(0) rotate(1.3deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  68% { transform: rotate(-.75deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  84% { transform: rotate(.35deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  100% { opacity: 1; transform: none; }
 }
 @keyframes frameIn {
-  from { opacity: 0; transform: scale(1.04); }
-  to { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: scale(1.035); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  100% { opacity: 1; transform: none; }
 }
+/* The little trees spring up from the snow */
 @keyframes rise {
-  from { opacity: 0; transform: translateY(8%) scaleY(.6); }
-  to { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translateY(6%) scaleY(.55); animation-timing-function: cubic-bezier(.25, .8, .35, 1); }
+  35% { opacity: 1; }
+  60% { transform: translateY(-.4%) scaleY(1.04); animation-timing-function: cubic-bezier(.45, 0, .4, 1); }
+  100% { opacity: 1; transform: none; }
 }
-@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+/* Stars flicker on, like lights being plugged in */
+@keyframes appear {
+  0% { opacity: 0; animation-timing-function: ease-out; }
+  22% { opacity: .75; animation-timing-function: ease-in-out; }
+  34% { opacity: .3; animation-timing-function: ease-out; }
+  55% { opacity: .95; animation-timing-function: ease-in-out; }
+  68% { opacity: .65; animation-timing-function: ease-in-out; }
+  100% { opacity: 1; }
+}
 
-/* The title is written left to right, like ink from a pen */
+/* The title is written left to right, like ink from a pen. A window with a soft right edge
+   slides across the line while the letters inside slide back by exactly the same amount, so
+   the letters stay put and only the edge moves: two transforms, no repaint per frame.
+   The window is wider than the line (the margin/padding pairs) so the soft edge ends past
+   the last letter and the big capitals are never clipped. A small gold glint rides the edge. */
 .xmas .ln {
+  position: relative;
   display: block;
-  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
-  mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
-  -webkit-mask-size: 250% 100%;
-  mask-size: 250% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: 100% 0;
-  mask-position: 100% 0;
+  width: -webkit-fit-content;
+  width: fit-content;
+  margin: -.2em auto;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 1.1em), transparent calc(100% - .15em));
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 1.1em), transparent calc(100% - .15em));
+  transform: translateX(-100%);
+}
+.xmas .ln-in { display: block; padding: .2em 1.2em; transform: translateX(100%); }
+.xmas .ln::after {
+  content: "";
+  position: absolute;
+  left: calc(100% - 1.15em);
+  top: 46%;
+  width: .42em;
+  height: .42em;
+  margin: -.21em 0 0 -.21em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 0L21.2 18.8L40 20L21.2 21.2L20 40L18.8 21.2L0 20L18.8 18.8Z' fill='%23e8b84f'/%3E%3Cpath d='M20 9L20.7 19.3L31 20L20.7 20.7L20 31L19.3 20.7L9 20L19.3 19.3Z' fill='%23fff4d2' transform='rotate(45 20 20)'/%3E%3C/svg%3E") center / contain no-repeat;
   opacity: 0;
 }
-.front.reveal .xmas .ln { animation: wipe 1.3s cubic-bezier(.4, 0, .3, 1) var(--d) both; }
-.front.settled .xmas .ln { animation: none; opacity: 1; -webkit-mask-image: none; mask-image: none; }
+.front.reveal .xmas .ln { animation: penWin 1.15s cubic-bezier(.45, .05, .3, 1) var(--d) both; }
+.front.reveal .xmas .ln-in { animation: penText 1.15s cubic-bezier(.45, .05, .3, 1) var(--d) both; }
+.front.reveal .xmas .ln::after { animation: penGlint 1.15s linear var(--d) both; }
+@keyframes penWin { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes penText { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes penGlint {
+  0%, 8% { opacity: 0; transform: scale(.4) rotate(0); }
+  20% { opacity: 1; transform: scale(1) rotate(40deg); }
+  78% { opacity: 1; transform: scale(.9) rotate(120deg); }
+  100% { opacity: 0; transform: scale(.2) rotate(170deg); }
+}
+.front.settled .xmas .ln, .front.settled .xmas .ln-in { animation: none; transform: none; -webkit-mask-image: none; mask-image: none; }
+.front.settled .xmas .ln::after { content: none; }
 
 /* Once everything is in, drop the build-up animations and keep only the gentle loops */
 .front.settled .layers img { animation: none; opacity: 1; transform: none; }
-.front.settled .layers .l-hang-left { animation: swing 6s ease-in-out infinite; }
-.front.settled .layers .l-hang-right { animation: swing 5.2s ease-in-out -2s infinite; }
-.front.settled .layers .l-lantern { animation: swing 7s ease-in-out -1s infinite; }
-.front.settled .layers .l-stars { animation: twinkle 3.5s ease-in-out infinite alternate; }
-@keyframes swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(.9deg); } 75% { transform: rotate(-.9deg); } }
-@keyframes twinkle { from { opacity: 1; } to { opacity: .55; } }
+/* A pendulum about the point where its strings are tied: it slows only at the ends of its arc
+   and passes the middle at full speed. Each keyframe run is one sweep (half a period); a
+   negative delay of half a sweep starts it exactly at rest position, so the hand-over from the
+   drop is seamless, and the periods differ so they never fall into step. */
+.front.settled .layers .l-hang-left { animation: swing 2.65s cubic-bezier(.37, 0, .63, 1) -1.325s infinite alternate; --a: 1.1deg; }
+.front.settled .layers .l-hang-right { animation: swing 2.3s cubic-bezier(.37, 0, .63, 1) -1.15s infinite alternate-reverse; --a: 1.3deg; }
+.front.settled .layers .l-lantern { animation: swing 3.05s cubic-bezier(.37, 0, .63, 1) -1.525s infinite alternate; --a: 1.6deg; }
+.front.settled .layers .l-stars { animation: twinkle 7.3s linear infinite; }
+@keyframes swing { from { transform: rotate(calc(var(--a) * -1)); } to { transform: rotate(var(--a)); } }
+@keyframes twinkle {
+  0%, 100% { opacity: 1; animation-timing-function: ease-in-out; }
+  18% { opacity: .62; animation-timing-function: ease-in-out; }
+  31% { opacity: .9; animation-timing-function: ease-in-out; }
+  52% { opacity: .55; animation-timing-function: ease-in-out; }
+  74% { opacity: .95; animation-timing-function: ease-in-out; }
+  86% { opacity: .75; animation-timing-function: ease-in-out; }
+}
 
 /* Cover lettering */
 .front-title { position: absolute; left: 0; right: 0; top: 33%; text-align: center; }
@@ -271,8 +371,8 @@ html, body {
   text-transform: uppercase;
   color: var(--green);
   opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 1.2s ease, transform 1.4s cubic-bezier(.2, .8, .2, 1);
+  transform: translateY(.6em);
+  transition: opacity 1.1s cubic-bezier(.4, 0, .2, 1), transform 1.4s cubic-bezier(.16, 1, .3, 1);
 }
 .front.text-in .for { opacity: 1; transform: none; }
 
@@ -293,24 +393,34 @@ html, body {
   width: 45%;
   background: linear-gradient(100deg, rgba(255, 246, 225, 0) 0%, rgba(255, 246, 225, .2) 50%, rgba(255, 246, 225, 0) 100%);
   transform: translateX(0) skewX(-8deg);
-  animation: glint 11s cubic-bezier(.45, 0, .2, 1) 8s infinite;
+  opacity: 0;
 }
-@keyframes glint { 0% { transform: translateX(0) skewX(-8deg); } 25%, 100% { transform: translateX(380%) skewX(-8deg); } }
+.front.settled .sheen::before { animation: glint 12s 2.5s infinite; }
+@keyframes glint {
+  0% { opacity: 0; transform: translateX(0) skewX(-8deg); animation-timing-function: cubic-bezier(.45, 0, .25, 1); }
+  4% { opacity: 1; }
+  20% { opacity: 1; }
+  24%, 100% { opacity: 0; transform: translateX(380%) skewX(-8deg); }
+}
 
 /* ---------- Back: the poem scrolls; lines fade in at the bottom and out at the top ---------- */
-.poem {
+.poem-wrap {
   position: absolute;
   left: 8%;
   right: 8%;
   top: 12%;
   bottom: 12%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  outline: none;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 15%, #000 80%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 15%, #000 80%, transparent 100%);
+}
+.poem {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y; /* horizontal swipes that start on the poem still turn the card */
+  scrollbar-width: none;
+  outline: none;
   user-select: text;
   -webkit-user-select: text;
 }
@@ -345,47 +455,58 @@ html, body {
 .stanza .guess { --c: var(--coral); }
 .stanza .date { --c: var(--green); }
 .poem .dear { --c: var(--coral); }
-.poem .w { display: inline-block; opacity: 0; }
-.poem .in .w { animation: ink 1.5s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes ink {
-  0% { opacity: 0; transform: translateY(.25em); color: #c8973a; }
-  30% { opacity: 1; transform: none; color: #d4a443; }
-  100% { opacity: 1; transform: none; color: var(--c); }
+/* Compositor-only: the ink word fades and rises in, and a gold copy of it laid exactly on top
+   (::after, the same text from data-t) fades away, so the word seems to cool from gold into
+   ink. Only opacity and transform animate; no colour, no repaint per frame. */
+.poem .w { position: relative; display: inline-block; opacity: 0; }
+.poem .w::after {
+  content: attr(data-t);
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: #cf9f40;
+  opacity: 0;
+  pointer-events: none;
+}
+.poem .w.on { animation: wordIn .75s cubic-bezier(.2, .75, .25, 1) both; }
+.poem .w.on::after { animation: goldOut 1.6s both; }
+.poem .w.quick { animation: fadeIn .3s ease-out both; }
+.poem .w.done { opacity: 1; animation: none; }
+.poem .w.done::after { animation: none; }
+@keyframes wordIn {
+  from { opacity: 0; transform: translateY(.3em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes goldOut {
+  0%, 28% { opacity: 1; animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  100% { opacity: 0; }
 }
 
-/* A sharp four-point star with long thin rays, like light catching tinsel */
+/* A sharp four-point star with long thin rays, like light catching tinsel, with a white-hot
+   core and a soft halo so it reads on cream paper. Sparkles are a pooled set of layers that are
+   moved and animated from main.js (Web Animations); at rest they are simply invisible. */
+.poem-in { position: relative; }
+.twinkle-star, .glitter {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
 .twinkle-star {
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 0L21.2 18.8L40 20L21.2 21.2L20 40L18.8 21.2L0 20L18.8 18.8Z' fill='%23e8b84f'/%3E%3Cpath d='M20 9L20.7 19.3L31 20L20.7 20.7L20 31L19.3 20.7L9 20L19.3 19.3Z' fill='%23fff4d2' transform='rotate(45 20 20)'/%3E%3C/svg%3E") center / contain no-repeat;
-  opacity: 0;
-  animation: twinkleStar .9s cubic-bezier(.3, 0, .3, 1) both;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop offset='0' stop-color='%23ffe7a6' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ffe7a6' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='20' cy='20' r='9' fill='url(%23h)'/%3E%3Cpath d='M20 0L21.3 18.7L40 20L21.3 21.3L20 40L18.7 21.3L0 20L18.7 18.7Z' fill='%23d9a336'/%3E%3Cpath d='M20 9L20.8 19.2L31 20L20.8 20.8L20 31L19.2 20.8L9 20L19.2 19.2Z' fill='%23f4cd6a' transform='rotate(45 20 20)'/%3E%3Ccircle cx='20' cy='20' r='2.2' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-@keyframes twinkleStar {
-  0% { opacity: 0; transform: scale(0) rotate(var(--rot)); }
-  35% { opacity: 1; transform: scale(var(--s)) rotate(calc(var(--rot) + 20deg)); }
-  100% { opacity: 0; transform: scale(0) rotate(calc(var(--rot) + 60deg)); }
-}
-/* Tiny flecks of gold glitter drifting down */
+/* Tiny flecks of gold glitter */
 .glitter {
-  position: absolute;
-  width: 3px;
-  height: 3px;
-  margin: -1.5px 0 0 -1.5px;
-  pointer-events: none;
-  background: #e2b24e;
-  transform: rotate(45deg);
-  opacity: 0;
-  animation: glitter 1.3s ease-in both;
-}
-@keyframes glitter {
-  0% { opacity: 0; transform: translate(0, 0) rotate(45deg) scale(.6); }
-  15% { opacity: 1; transform: translate(0, 2px) rotate(90deg) scale(1); }
-  60% { opacity: .9; }
-  100% { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(260deg) scale(.5); }
+  width: 3.5px;
+  height: 3.5px;
+  margin: -1.75px 0 0 -1.75px;
+  background: #d9a73e;
 }
 
 .cue {
@@ -395,7 +516,7 @@ html, body {
   width: 18px;
   height: 18px;
   margin-left: -9px;
-  transition: opacity .5s ease;
+  transition: opacity .6s ease, transform .6s cubic-bezier(.4, 0, .2, 1);
   pointer-events: none;
 }
 .cue span {
@@ -404,31 +525,60 @@ html, body {
   border-right: 1.6px solid rgba(63, 125, 90, .6);
   border-bottom: 1.6px solid rgba(63, 125, 90, .6);
   transform: rotate(45deg);
-  animation: nudge 1.8s ease-in-out infinite;
+  animation: nudge 2.2s infinite;
 }
-@keyframes nudge { 0%, 100% { transform: translateY(-3px) rotate(45deg); opacity: .5; } 50% { transform: translateY(3px) rotate(45deg); opacity: 1; } }
-.cue.gone { opacity: 0; }
+/* a small breath downwards, a rest, then back: reads as "scroll", not as a blinking light */
+@keyframes nudge {
+  0% { transform: translateY(-3px) rotate(45deg); opacity: .45; animation-timing-function: cubic-bezier(.45, 0, .2, 1); }
+  45% { transform: translateY(4px) rotate(45deg); opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  100% { transform: translateY(-3px) rotate(45deg); opacity: .45; }
+}
+.cue.gone { opacity: 0; transform: translateY(6px); }
+.cue.gone span { animation-play-state: paused; }
 
 /* ---------- Opening sequence ---------- */
-#stage.s-seal .seal { transform: translate(-50%, -50%) scale(1.3) rotate(-14deg); opacity: 0; pointer-events: none; }
-#stage.s-seal .seal::after { animation: none; }
-#stage.s-flap .env-flap { transform: rotateX(180deg); }
+/* The seal is replaced by its broken pieces at once (see crackSeal in main.js) */
+#stage.s-seal .seal { opacity: 0; pointer-events: none; transition: opacity .12s linear; }
+#stage.s-seal .seal::after { animation: none; opacity: 0; }
+/* The flap swings open in perspective and lands with a small slap past flat */
+#stage.s-flap .env-flap { transform: translateY(0) perspective(1100px) rotateX(180deg); transition: transform .85s cubic-bezier(.45, .05, .3, 1.18); }
 #stage.s-behind .env-flap { z-index: 1; }
-#stage.s-rise .card { transform: translateY(-40%) scale(.97); }
-#stage.s-out .card { z-index: 6; transform: none; }
-#stage.s-out .ground { opacity: 1; }
+/* The card is caught for a moment, then drawn up and out with a soft overshoot */
+#stage.s-rise .card { transform: translateY(-40%) scale(.97); animation: cardRise 1.3s backwards; }
+@keyframes cardRise {
+  0% { transform: translateY(2%) scale(.97); animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  10% { transform: translateY(3%) scale(.97); animation-timing-function: cubic-bezier(.55, 0, .25, 1); }
+  78% { transform: translateY(-41.5%) scale(.97); animation-timing-function: cubic-bezier(.4, 0, .4, 1); }
+  100% { transform: translateY(-40%) scale(.97); }
+}
+/* The envelope falls away from under the card, which is held up until the envelope's front is
+   clear of it (no "pop" through the pocket). The parts fall as one, fully opaque, and are only
+   hidden once off-screen, so no seams show through each other. */
 #stage.s-out .env-back,
-#stage.s-out .env-pocket { transform: translateY(85vh) rotate(4deg); opacity: 0; }
-#stage.s-out .env-flap { transform: translateY(85vh) rotateX(180deg); opacity: 0; }
+#stage.s-out .env-pocket { transform: translateY(95vh) rotate(4deg); visibility: hidden; transition: transform .75s cubic-bezier(.45, 0, .8, .4), visibility 0s .75s; }
+#stage.s-out .env-flap { transform: translateY(95vh) perspective(1100px) rotateX(180deg); visibility: hidden; transition: transform .75s cubic-bezier(.45, 0, .8, .4), visibility 0s .75s; }
+#stage.s-front .card { z-index: 6; transform: none; animation: cardLand 1.05s backwards; }
+@keyframes cardLand {
+  0% { transform: translateY(-40%) scale(.97); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
+  82% { transform: translateY(.5%) scale(1.002); animation-timing-function: cubic-bezier(.3, 0, .4, 1); }
+  100% { transform: none; }
+}
+#stage.s-front .ground { opacity: 1; animation: groundIn .9s cubic-bezier(.3, 0, .2, 1) .4s backwards; }
+@keyframes groundIn { from { opacity: 0; transform: scale(.7, .5); } to { opacity: 1; transform: none; } }
+
 #stage.ready .card { cursor: grab; }
+#stage.ready .card.turning { cursor: grabbing; }
 #stage.ready .card:active { cursor: grabbing; }
 
 /* Phones: a gentle float (2D only, so scrolling inside the card stays reliable on iOS) */
 @media (hover: none) {
-  #stage.ready .float { animation: float 9s ease-in-out infinite; }
+  #stage.ready .float { animation: float 9s cubic-bezier(.37, 0, .63, 1) infinite; }
+  /* bob and sway on different phases, so it drifts rather than ticks */
   @keyframes float {
-    0%, 100% { transform: translateY(0) rotate(-.25deg); }
+    0%, 100% { transform: translateY(0) rotate(-.2deg); }
+    25% { transform: translateY(-2.5px) rotate(.05deg); }
     50% { transform: translateY(-4px) rotate(.25deg); }
+    75% { transform: translateY(-1.5px) rotate(0); }
   }
 }
 
@@ -447,8 +597,11 @@ html, body {
   color: #ffe2b0;
   cursor: pointer;
   opacity: 0;
-  transition: opacity .6s ease, background .3s ease;
+  touch-action: manipulation;
+  transition: opacity .8s ease .3s, background .3s ease, transform .3s cubic-bezier(.3, 1.5, .5, 1);
 }
+.turn:active { transform: scale(.92); }
+.turn:focus-visible { outline: 2px dashed #f2cf7e; outline-offset: 4px; }
 .turn svg { width: 100%; height: 100%; display: block; }
 .turn.prev { left: -78px; }
 .turn.next { right: -78px; }
@@ -469,10 +622,10 @@ html, body {
   letter-spacing: .02em;
   color: rgba(255, 238, 210, .88);
   text-shadow: 0 1px 8px rgba(0, 0, 0, .6);
-  transition: opacity .5s ease;
+  transition: opacity .45s ease, transform .6s cubic-bezier(.2, .8, .2, 1);
   pointer-events: none;
 }
-.hint.hide { opacity: 0; }
+.hint.hide { opacity: 0; transform: translateY(4px); transition-duration: .35s, .35s; }
 
 .sound {
   position: fixed;
@@ -487,7 +640,10 @@ html, body {
   color: #ffe2b0;
   cursor: pointer;
   z-index: 10;
+  touch-action: manipulation;
+  animation: fadeIn .8s ease both;
 }
+@keyframes fadeIn { from { opacity: 0; } }
 .sound[hidden] { display: none; }
 .sound svg { width: 100%; height: 100%; display: block; }
 .sound .cross { display: none; }
@@ -495,7 +651,20 @@ html, body {
 .sound.muted .waves { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  #stage, .seal::after, .sheen::before, #stage.ready .float, .cue span { animation: none !important; }
-  .front.reveal .layers img, .front.reveal .xmas .ln { animation-duration: .01s !important; animation-delay: 0s !important; }
-  .poem .in .w { animation: none; opacity: 1; color: var(--c); }
+  /* No travel at all: things simply fade from one state to the next */
+  #stage, .seal::after, .front.settled .sheen::before, #stage.ready .float, .cue span,
+  .front.settled .layers img, #stage .card, #stage .ground, .sound { animation: none !important; }
+  #stage, #stage.s-front { transform: translate(-50%, -50%); transition: none; }
+  #stage .card, #stage.s-rise .card { transform: none; }
+  #stage .ground { opacity: 1; }
+  #stage .env-back, #stage .env-pocket, #stage .env-flap { transform: translateY(0) rotate(0) !important; }
+  #stage .env-flap { transform: translateY(0) perspective(1100px) rotateX(0) !important; }
+  #stage.s-flap .env-flap { opacity: 0; transition: opacity .3s linear; }
+  #stage.s-out .env-back, #stage.s-out .env-pocket, #stage.s-out .env-flap { visibility: visible; opacity: 0; transition: opacity .3s linear; }
+  .front.reveal .layers img, .front.reveal .xmas .ln, .front.reveal .xmas .ln-in, .front.reveal .xmas .ln::after { animation-name: fadeIn !important; animation-duration: .3s !important; animation-delay: 0s !important; transform: none; }
+  .front.reveal .xmas .ln { -webkit-mask-image: none; mask-image: none; }
+  .front.reveal .xmas .ln::after { content: none; }
+  .seal svg, .for, .hint { transition-duration: .2s !important; transition-delay: 0s !important; }
+  .for { transform: none; }
+  .poem .w { opacity: 1; }
 }

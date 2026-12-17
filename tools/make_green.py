@@ -191,7 +191,7 @@ def inside_svg():
                f'<g transform="translate(6 6) scale(.62)">{corner_cluster()}</g>',
                f'<g transform="rotate(180 150 210) translate(6 6) scale(.62)">{corner_cluster()}</g>',
                hanging(250, 20, 40, 6, "gCoral"), hanging(266, 20, 58, 5, "gSilver"),
-               sparkle(240, 92, .7, CORAL), sparkle(60, 330, .7, GREEN), star5(56, 360, 6, CORAL, 10))
+               sparkle(240, 92, .7, CORAL), sparkle(82, 388, .7, GREEN), star5(56, 360, 6, CORAL, 10))
 
 
 if __name__ == "__main__":

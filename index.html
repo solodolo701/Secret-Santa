@@ -30,7 +30,7 @@
             <div class="page"></div>
             <div class="layers" id="layers" aria-hidden="true"></div>
             <div class="front-title">
-              <h1 class="xmas"><span class="ln ln1"><span class="cap">M</span>erry</span><span class="ln ln2"><span class="cap">C</span>hristmas</span></h1>
+              <h1 class="xmas"><span class="ln ln1"><span class="ln-in"><span class="cap">M</span>erry</span></span><span class="ln ln2"><span class="ln-in"><span class="cap">C</span>hristmas</span></span></h1>
               <p class="for">for Danny</p>
             </div>
             <div class="sheen" aria-hidden="true"></div>
@@ -39,15 +39,19 @@
           <section class="face back off" id="back" aria-label="Card back: the poem">
             <div class="page"></div>
             <img class="art" src="img/green/inside.svg" alt="" draggable="false" />
-            <div class="poem" id="poem" tabindex="-1"><div class="poem-in" id="poemIn"></div></div>
+            <div class="poem-wrap"><div class="poem" id="poem" tabindex="-1"><div class="sr-only" id="poemText"></div><div class="poem-in" id="poemIn" aria-hidden="true"></div></div></div>
             <div class="cue" id="cue" aria-hidden="true"><span></span></div>
           </section>
+
+          <!-- Light and shade that play across the card only while it turns -->
+          <div class="flip-light" aria-hidden="true"><div class="fl-shade" id="flShade"></div><div class="fl-glare" id="flGlare"></div></div>
         </div>
+        <div class="edge" id="edge" aria-hidden="true"></div>
       </div>
     </div>
 
     <div class="env-pocket"></div>
-    <div class="env-flap"></div>
+    <div class="env-flap"><div class="flap-in"></div></div>
     <button class="seal" id="seal" aria-label="Break the wax seal to open the letter">
       <svg viewBox="0 0 100 100" overflow="visible" aria-hidden="true">
         <defs>
