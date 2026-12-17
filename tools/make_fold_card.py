@@ -1,12 +1,13 @@
-"""Printable folded gift card for the outside of the package (A4, single-sided, French fold).
+"""Printable fold-over gift tag for the outside of the package (A4, single-sided).
 
 Run from the repository root:  python3 tools/make_fold_card.py
-Writes print/fold-card-a4.png and print/fold-card-a4.pdf (300 dpi).
+Writes print/fold-tag-a4.png and print/fold-tag-a4.pdf (300 dpi).
 
-Folding (printed side facing you):
-  1. Fold the top half backwards along the horizontal dashed line.
-  2. Fold the left half over onto the right along the vertical dashed line.
-The "Danny," panel is then the front cover; opening it shows the QR code on the right.
+The sheet holds two identical tags side by side (one spare). Each tag is a 105 x 297 mm strip:
+"Dear Danny," on the top half, the QR code on the bottom half.
+  1. Cut the sheet in half along the vertical cut line.
+  2. Fold the QR half backwards along the horizontal dashed line, so the print is on the outside.
+"Dear Danny," is the front; flip the tag over the fold to find the QR code (it reads upright).
 """
 import qrcode
 from PIL import Image, ImageDraw, ImageFont
@@ -52,25 +53,16 @@ def divider(d, y, width=260):
 
 def front():
     im, d = panel()
-    centred(d, 640, "Danny,", font(SERIF_B, 190), RED)
+    centred(d, 470, "Dear", font(SERIF, 110), RED)
+    centred(d, 610, "Danny,", font(SERIF_B, 200), RED)
     divider(d, 930)
-    centred(d, 1010, "open me", font(SERIF, 72), GREEN)
+    centred(d, 1010, "a special delivery", font(SERIF, 64), BROWN)
+    centred(d, 1100, "from your Secret Santa", font(SERIF, 64), BROWN)
+    centred(d, 1330, "flip me over", font(SERIF, 60), GREEN)
     return im
 
 
-def inside_left():
-    im, d = panel()
-    centred(d, 560, "Merry", font(SERIF_B, 120), RED)
-    centred(d, 700, "Christmas!", font(SERIF_B, 120), RED)
-    divider(d, 920)
-    f = font(SERIF, 64)
-    centred(d, 1000, "a special delivery", f, BROWN)
-    centred(d, 1090, "from your Secret Santa", f, BROWN)
-    centred(d, 1290, "scan the code  \u2192", font(SERIF, 60), GREEN)
-    return im
-
-
-def inside_right():
+def qr_panel():
     im, d = panel()
     q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=0, box_size=1)
     q.add_data(URL)
@@ -85,30 +77,21 @@ def inside_right():
     return im
 
 
-def back():
-    im, d = panel()
-    divider(d, 1380, 200)
-    centred(d, 1440, "Secret Santa \u00b7 Christmas 2026", font(SERIF, 48), BROWN)
-    return im
-
-
 def sheet():
     a4 = Image.new("RGB", (W, H), CREAM)
-    # Top row is printed upside down: after folding the top half back it reads the right way up.
-    a4.paste(front().rotate(180), (0, 0))
-    a4.paste(back().rotate(180), (PW, 0))
-    a4.paste(inside_left(), (0, PH))
-    a4.paste(inside_right(), (PW, PH))
+    top, bottom = front(), qr_panel()
+    for x in (0, PW):
+        a4.paste(top, (x, 0))
+        a4.paste(bottom, (x, PH))
     d = ImageDraw.Draw(a4)
     grey = (190, 180, 165)
-    for x in range(0, W, 40):
+    for x in range(0, W, 40):          # fold line
         d.line([x, PH, x + 20, PH], fill=grey, width=3)
-    for y in range(0, H, 40):
-        d.line([PW, y, PW, y + 20], fill=grey, width=3)
+    d.line([PW, 0, PW, H], fill=grey, width=2)   # cut line between the two tags
     return a4
 
 
 if __name__ == "__main__":
     img = sheet()
-    img.save("print/fold-card-a4.png", dpi=(DPI, DPI))
-    img.save("print/fold-card-a4.pdf", resolution=DPI)
+    img.save("print/fold-tag-a4.png", dpi=(DPI, DPI))
+    img.save("print/fold-tag-a4.pdf", resolution=DPI)
