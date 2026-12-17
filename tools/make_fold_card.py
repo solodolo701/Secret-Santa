@@ -3,9 +3,10 @@
 Run from the repository root:  python3 tools/make_fold_card.py
 Writes print/fold-tag-a4.png and print/fold-tag-a4.pdf (300 dpi).
 
-The sheet holds two identical tags side by side (one spare). Each tag is a 105 x 297 mm strip:
+The sheet holds three identical tags side by side (spares). Each tag is a 65 x 180 mm strip
+(65 x 90 mm once folded):
 "Dear Danny," on the top half, the QR code on the bottom half.
-  1. Cut the sheet in half along the vertical cut line.
+  1. Cut out a tag along the thin grey outline.
   2. Fold the QR half backwards along the horizontal dashed line, so the print is on the outside.
 "Dear Danny," is the front; flip the tag over the fold to find the QR code (it reads upright).
 """
@@ -15,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 URL = "https://solodolo701.github.io/Secret-Santa/"
 DPI = 300
 W, H = 2480, 3508            # A4 at 300 dpi
-PW, PH = W // 2, H // 2      # each panel is A6
+PW, PH = 1240, 1717          # each panel is drawn at this size, then scaled to 65 x 90 mm
+TW, TH = 768, 1063           # 65 x 90 mm at 300 dpi
 
 CREAM = (254, 249, 239)
 RED = (200, 52, 60)
@@ -58,7 +60,7 @@ def front():
     divider(d, 930)
     centred(d, 1010, "a special delivery", font(SERIF, 64), BROWN)
     centred(d, 1100, "from your Secret Santa", font(SERIF, 64), BROWN)
-    centred(d, 1330, "flip me over", font(SERIF, 60), GREEN)
+    centred(d, 1300, "flip me over", font(SERIF, 60), GREEN)
     return im
 
 
@@ -70,24 +72,29 @@ def qr_panel():
     code = q.make_image(fill_color=GREEN, back_color=CREAM).convert("RGB")
     size = 860
     code = code.resize((size, size), Image.NEAREST)
-    im.paste(code, ((PW - size) // 2, 330))
+    im.paste(code, ((PW - size) // 2, 310))
     f = font(SERIF, 62)
-    centred(d, 1300, "scan me with your", f, GREEN)
-    centred(d, 1390, "phone camera", f, GREEN)
+    centred(d, 1270, "scan me with your", f, GREEN)
+    centred(d, 1360, "phone camera", f, GREEN)
     return im
 
 
 def sheet():
     a4 = Image.new("RGB", (W, H), CREAM)
-    top, bottom = front(), qr_panel()
-    for x in (0, PW):
-        a4.paste(top, (x, 0))
-        a4.paste(bottom, (x, PH))
+    top = front().resize((TW, TH), Image.LANCZOS)
+    bottom = qr_panel().resize((TW, TH), Image.LANCZOS)
+    n = 3
+    gap = (W - n * TW) // (n + 1)
+    y0 = (H - 2 * TH) // 2
     d = ImageDraw.Draw(a4)
     grey = (190, 180, 165)
-    for x in range(0, W, 40):          # fold line
-        d.line([x, PH, x + 20, PH], fill=grey, width=3)
-    d.line([PW, 0, PW, H], fill=grey, width=2)   # cut line between the two tags
+    for i in range(n):
+        x = gap + i * (TW + gap)
+        a4.paste(top, (x, y0))
+        a4.paste(bottom, (x, y0 + TH))
+        d.rectangle([x - 1, y0 - 1, x + TW, y0 + 2 * TH], outline=grey, width=2)   # cut line
+        for fx in range(x, x + TW, 30):                                            # fold line
+            d.line([fx, y0 + TH, min(fx + 15, x + TW), y0 + TH], fill=grey, width=2)
     return a4
 
 
